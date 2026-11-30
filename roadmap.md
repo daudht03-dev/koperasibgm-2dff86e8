@@ -12,3 +12,7 @@
 - [x] Restrict public changelog to the latest release; verified live public/nonstaff access to only v1.3.0 and temporary field-staff access to all four releases, passed two policy tests, and closed only the selected changelog finding.
 - [x] Check whether the document gallery currently supports editing or deleting uploaded KTP/training photos; report existing behavior without making changes.
 - [x] Add document editing/replacement and confirmed deletion for existing writer roles; preserve audit records and KTP path-only storage. Passed 12 tests and live synthetic KTP/training edits, readback, single-strip rendering, cancel/delete, mobile editor, and storage verification (zero remaining documents/objects); tested with a temporary field-staff account, not the user's account.
+- [x] Update shared farmer/land and camera creation forms with AFL harvest/tree/owner fields; remove phone and manual land-address inputs without deleting existing data.
+- [x] Add admin AFL preview and update completeness and AFL CSV columns.
+
+- AFL update: six new database fields confirmed; two focused schema checks passed. No full browser/data-entry exercise was run; the requesting user has no app account available for self sign-in.

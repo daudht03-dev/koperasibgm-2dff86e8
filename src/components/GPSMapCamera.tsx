@@ -44,6 +44,8 @@ import MiniMapPicker from "@/components/MiniMapPicker";
 import { InPageCameraCapture } from "@/components/InPageCameraCapture";
 
 import { cacheMasterData, cacheTile, enqueue, readMasterData, readTile, tileKey } from "@/lib/offline-queue";
+import { AFLNumberField, LandOwnerField } from "@/components/AFLDataFields";
+import { farmerSchema, landSchema } from "@/lib/validation-schemas";
 import { buildPhotoPath, resolvePhotoFileUrl } from "@/lib/photo-path";
 
 
@@ -60,6 +62,7 @@ interface LandOption {
   petani_id: string | null;
   nama_lahan: string;
   lokasi: string | null;
+  nama_pemilik_lahan?: string | null;
   koordinat: string | null;
 }
 
@@ -155,11 +158,15 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
   const [newLandOpen, setNewLandOpen] = useState(false);
   const [nfKode, setNfKode] = useState("");
   const [nfNama, setNfNama] = useState("");
-  const [nfTelepon, setNfTelepon] = useState("");
+  const [nfEstimasi, setNfEstimasi] = useState("");
+  const [nfPohon, setNfPohon] = useState("");
   const [nfAlamat, setNfAlamat] = useState("");
   const [nlNama, setNlNama] = useState("");
   const [nlLuas, setNlLuas] = useState("");
-  const [nlLokasi, setNlLokasi] = useState("");
+  const [nlEstimasi, setNlEstimasi] = useState("");
+  const [nlKelapa, setNlKelapa] = useState("");
+  const [nlPohon, setNlPohon] = useState("");
+  const [nlPemilik, setNlPemilik] = useState("");
   const [creating, setCreating] = useState(false);
 
   const selectedFarmer = useMemo(() => farmers.find((f) => f.id === farmerId) || null, [farmers, farmerId]);
@@ -202,7 +209,7 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
     if (!navigator.onLine) return;
     const [{ data: p }, { data: l }, { data: v }] = await Promise.all([
       supabase.from("petani").select("id,kode_petani,nama,alamat_rumah,koordinat_lat,koordinat_lng").limit(5000),
-      supabase.from("lahan").select("id,petani_id,nama_lahan,lokasi,koordinat").limit(10000),
+      supabase.from("lahan").select("id,petani_id,nama_lahan,lokasi,koordinat,nama_pemilik_lahan").limit(10000),
       supabase.from("village_prefixes").select("code,name").limit(500),
     ]);
     const petani = (p || []) as FarmerOption[];
@@ -520,13 +527,16 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
       toast({ title: "Kode dan nama petani wajib diisi", variant: "destructive" });
       return;
     }
+    const validation = farmerSchema.pick({ estimasi_panen_kg: true, jumlah_pohon_dideres: true }).safeParse({ estimasi_panen_kg: nfEstimasi, jumlah_pohon_dideres: nfPohon });
+    if (!validation.success) { toast({ title: validation.error.issues[0]?.message, variant: "destructive" }); return; }
     setCreating(true);
     const la = parseFloat(lat);
     const ln = parseFloat(lng);
     const base = {
       kode_petani: nfKode.trim().toUpperCase(),
       nama: nfNama.trim(),
-      no_telepon: nfTelepon.trim() || null,
+      estimasi_panen_kg: nfEstimasi ? Number(nfEstimasi) : null,
+      jumlah_pohon_dideres: nfPohon ? Number(nfPohon) : null,
       alamat_rumah: (nfAlamat || address).trim() || null,
       alamat: (nfAlamat || address).trim() || null,
       koordinat_lat: Number.isFinite(la) ? la : null,
@@ -556,7 +566,7 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
       setNewFarmerOpen(false);
       setNfKode("");
       setNfNama("");
-      setNfTelepon("");
+      setNfEstimasi(""); setNfPohon("");
       setNfAlamat("");
       toast({
         title: "Petani baru disimpan offline",
@@ -581,7 +591,7 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
     setNewFarmerOpen(false);
     setNfKode("");
     setNfNama("");
-    setNfTelepon("");
+    setNfEstimasi(""); setNfPohon("");
     setNfAlamat("");
     toast({ title: "Petani baru tersimpan", description: `${data.kode_petani} — ${data.nama}` });
   };
@@ -595,6 +605,8 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
       toast({ title: "Kode/nama lahan wajib diisi", variant: "destructive" });
       return;
     }
+    const validation = landSchema.pick({ estimasi_panen_kg: true, jumlah_pohon_kelapa: true, jumlah_pohon_dideres: true, nama_pemilik_lahan: true }).safeParse({ estimasi_panen_kg: nlEstimasi, jumlah_pohon_kelapa: nlKelapa, jumlah_pohon_dideres: nlPohon, nama_pemilik_lahan: nlPemilik });
+    if (!validation.success) { toast({ title: validation.error.issues[0]?.message, variant: "destructive" }); return; }
     setCreating(true);
     const la = parseFloat(lat);
     const ln = parseFloat(lng);
@@ -602,7 +614,11 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
       petani_id: farmerId,
       nama_lahan: nlNama.trim().toUpperCase(),
       luas: nlLuas ? parseFloat(nlLuas) : null,
-      lokasi: (nlLokasi || address).trim() || null,
+      lokasi: address.trim() || null,
+      estimasi_panen_kg: nlEstimasi ? Number(nlEstimasi) : null,
+      jumlah_pohon_kelapa: nlKelapa ? Number(nlKelapa) : null,
+      jumlah_pohon_dideres: nlPohon ? Number(nlPohon) : null,
+      nama_pemilik_lahan: nlPemilik.trim() || null,
       koordinat: Number.isFinite(la) && Number.isFinite(ln) ? `${la.toFixed(6)}, ${ln.toFixed(6)}` : null,
       status: "aktif",
     };
@@ -615,6 +631,7 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
         petani_id: base.petani_id,
         nama_lahan: base.nama_lahan,
         lokasi: base.lokasi,
+        nama_pemilik_lahan: base.nama_pemilik_lahan,
         koordinat: base.koordinat,
       } as LandOption;
       const nextLands = [...lands, local];
@@ -626,7 +643,7 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
       setNewLandOpen(false);
       setNlNama("");
       setNlLuas("");
-      setNlLokasi("");
+      setNlEstimasi(""); setNlKelapa(""); setNlPohon(""); setNlPemilik("");
       toast({
         title: "Lahan baru disimpan offline",
         description: `${local.nama_lahan}. Akan tersinkron otomatis saat online.`,
@@ -637,7 +654,7 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
     const { data, error } = await supabase
       .from("lahan")
       .insert(base)
-      .select("id,petani_id,nama_lahan,lokasi,koordinat")
+      .select("id,petani_id,nama_lahan,lokasi,koordinat,nama_pemilik_lahan")
       .single();
     setCreating(false);
     if (error) {
@@ -649,7 +666,7 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
     setNewLandOpen(false);
     setNlNama("");
     setNlLuas("");
-    setNlLokasi("");
+    setNlEstimasi(""); setNlKelapa(""); setNlPohon(""); setNlPemilik("");
     toast({ title: "Lahan baru tersimpan", description: data.nama_lahan });
   };
 
@@ -1056,7 +1073,7 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
 
       {/* New farmer */}
       <Dialog open={newFarmerOpen} onOpenChange={setNewFarmerOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Tambah Petani Baru</DialogTitle>
             <DialogDescription>Data langsung tersimpan dan tersinkron ke peta serta daftar petani.</DialogDescription>
@@ -1067,15 +1084,13 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
                 <Label>Kode Petani</Label>
                 <Input value={nfKode} onChange={(e) => setNfKode(e.target.value.toUpperCase())} placeholder="MT24" className="font-mono" />
               </div>
-              <div className="space-y-1.5">
-                <Label>No. Telepon</Label>
-                <Input value={nfTelepon} onChange={(e) => setNfTelepon(e.target.value)} />
-              </div>
+              <AFLNumberField label="Estimasi Hasil Panen (kg)" value={nfEstimasi} onChange={setNfEstimasi} />
             </div>
             <div className="space-y-1.5">
               <Label>Nama Petani</Label>
               <Input value={nfNama} onChange={(e) => setNfNama(e.target.value)} />
             </div>
+            <AFLNumberField label="Jumlah Pohon Dideres" integer value={nfPohon} onChange={setNfPohon} />
             <div className="space-y-1.5">
               <Label>Alamat Rumah</Label>
               <Textarea rows={2} value={nfAlamat} onChange={(e) => setNfAlamat(e.target.value)} placeholder={address || "Alamat rumah petani"} />
@@ -1098,7 +1113,7 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
 
       {/* New land */}
       <Dialog open={newLandOpen} onOpenChange={setNewLandOpen}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Tambah Lahan Baru</DialogTitle>
             <DialogDescription>
@@ -1121,9 +1136,11 @@ export const GPSMapCamera = ({ open, onOpenChange, onSaved, defaultLandId, defau
                 <Input value={nlLuas} onChange={(e) => setNlLuas(e.target.value)} inputMode="decimal" />
               </div>
             </div>
-            <div className="space-y-1.5">
-              <Label>Lokasi / Alamat Lahan</Label>
-              <Textarea rows={2} value={nlLokasi} onChange={(e) => setNlLokasi(e.target.value)} placeholder={address || "Alamat lahan"} />
+            <LandOwnerField value={nlPemilik} names={lands.map((l) => l.nama_pemilik_lahan)} onChange={setNlPemilik} />
+            <div className="grid grid-cols-2 gap-3">
+              <AFLNumberField label="Jumlah Pohon Kelapa" integer value={nlKelapa} onChange={setNlKelapa} />
+              <AFLNumberField label="Jumlah Pohon Dideres" integer value={nlPohon} onChange={setNlPohon} />
+              <AFLNumberField label="Estimasi Hasil Panen (kg)" value={nlEstimasi} onChange={setNlEstimasi} />
             </div>
             <p className="text-xs text-muted-foreground">
               Koordinat saat ini ({lat || "-"}, {lng || "-"}) akan disimpan sebagai titik lahan.

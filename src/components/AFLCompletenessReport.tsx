@@ -1,21 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
+import { Tables } from "@/integrations/supabase/types";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { CardDescription, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CheckCircle2, XCircle, Download, Search, ClipboardCheck } from "lucide-react";
 
-type Farmer = { id: string; kode_petani: string; nama: string; alamat: string | null; no_telepon: string | null; koordinat_lat: number | null; koordinat_lng: number | null; rata_rata_panen: number | null; status: string | null };
-type Land = { id: string; petani_id: string | null; nama_lahan: string; luas: number | null; koordinat: string | null };
+type Farmer = Tables<"petani">;
+type Land = Tables<"lahan">;
 type Photo = { petani_id: string | null; lahan_id: string | null; tipe: string };
 
 async function fetchAll<T>(table: "petani" | "lahan" | "foto_lahan", cols: string): Promise<T[]> {
   const out: T[] = [];
   const size = 1000;
   for (let from = 0; ; from += size) {
-    const { data, error } = await supabase.from(table).select(cols).range(from, from + size - 1);
+    const { data, error } = await supabase.from(table).select(cols).order("id").range(from, from + size - 1);
     if (error) throw error;
     out.push(...((data ?? []) as T[]));
     if (!data || data.length < size) break;
@@ -26,7 +28,8 @@ async function fetchAll<T>(table: "petani" | "lahan" | "foto_lahan", cols: strin
 type Check = { label: string; ok: boolean };
 type Row = { farmer: Farmer; lands: { land: Land; hasPhoto: boolean; hasCoord: boolean }[]; checks: Check[]; missing: string[]; score: number };
 
-export function AFLCompletenessReport() {
+export function AFLCompletenessReport({ preview = false }: { preview?: boolean }) {
+  const [refresh, setRefresh] = useState(0);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -36,13 +39,14 @@ export function AFLCompletenessReport() {
   useEffect(() => {
     (async () => {
       try {
+        setLoading(true); setError(null);
         const [farmers, lands, photos] = await Promise.all([
-          fetchAll<Farmer>("petani", "id,kode_petani,nama,alamat,no_telepon,koordinat_lat,koordinat_lng,rata_rata_panen,status"),
-          fetchAll<Land>("lahan", "id,petani_id,nama_lahan,luas,koordinat"),
+          fetchAll<Farmer>("petani", "*"),
+          fetchAll<Land>("lahan", "*"),
           fetchAll<Photo>("foto_lahan", "petani_id,lahan_id,tipe"),
         ]);
-        const landPhoto = new Set(photos.filter((p) => p.tipe === "lahan" && p.lahan_id).map((p) => p.lahan_id!));
-        const byFarmer = (tipe: string) => new Set(photos.filter((p) => p.tipe === tipe && p.petani_id).map((p) => p.petani_id!));
+        const landPhoto = new Set(photos.filter((p) => p.tipe === "lahan" && p.lahan_id).map((p) => p.lahan_id));
+        const byFarmer = (tipe: string) => new Set(photos.filter((p) => p.tipe === tipe && p.petani_id).map((p) => p.petani_id));
         const rumah = byFarmer("rumah"), ktp = byFarmer("ktp"), pel = byFarmer("pelatihan");
         const built = farmers.map((f) => {
           const fl = lands
@@ -51,7 +55,8 @@ export function AFLCompletenessReport() {
             .map((land) => ({ land, hasPhoto: landPhoto.has(land.id), hasCoord: !!land.koordinat?.trim() }));
           const checks: Check[] = [
             { label: "Alamat", ok: !!f.alamat?.trim() },
-            { label: "No. telepon", ok: !!f.no_telepon?.trim() },
+            { label: "Estimasi hasil panen (kg)", ok: f.estimasi_panen_kg != null },
+            { label: "Jumlah pohon dideres", ok: f.jumlah_pohon_dideres != null },
             { label: "Koordinat rumah", ok: f.koordinat_lat != null && f.koordinat_lng != null },
             { label: "Rata-rata panen", ok: f.rata_rata_panen != null },
             { label: "Foto KTP", ok: ktp.has(f.id) },
@@ -60,6 +65,10 @@ export function AFLCompletenessReport() {
             { label: "Data lahan", ok: fl.length > 0 },
           ];
           fl.forEach((x, i) => {
+            checks.push({ label: `Nama pemilik lahan ke-${i + 1} (${x.land.nama_lahan})`, ok: !!x.land.nama_pemilik_lahan?.trim() });
+            checks.push({ label: `Jumlah pohon kelapa lahan ke-${i + 1} (${x.land.nama_lahan})`, ok: x.land.jumlah_pohon_kelapa != null });
+            checks.push({ label: `Jumlah pohon dideres lahan ke-${i + 1} (${x.land.nama_lahan})`, ok: x.land.jumlah_pohon_dideres != null });
+            checks.push({ label: `Estimasi hasil panen lahan ke-${i + 1} (${x.land.nama_lahan})`, ok: x.land.estimasi_panen_kg != null });
             checks.push({ label: `Foto lahan ke-${i + 1} (${x.land.nama_lahan})`, ok: x.hasPhoto });
             checks.push({ label: `Koordinat lahan ke-${i + 1} (${x.land.nama_lahan})`, ok: x.hasCoord });
           });
@@ -74,7 +83,7 @@ export function AFLCompletenessReport() {
         setLoading(false);
       }
     })();
-  }, []);
+  }, [refresh]);
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -87,23 +96,27 @@ export function AFLCompletenessReport() {
 
   const exportCsv = () => {
     const esc = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-    const head = ["Kode", "Nama", "Jumlah Lahan", "Kelengkapan (%)", "Status AFL", "Kekurangan"];
-    const lines = shown.map((r) => [r.farmer.kode_petani, r.farmer.nama, r.lands.length, r.score, r.missing.length ? "Belum lengkap" : "Siap AFL", r.missing.join("; ")].map(esc).join(","));
+    const head = preview
+      ? ["Kode Petani", "Nama Petani", "Alamat", "Alamat Rumah", "Status Petani", "Organik Petani", "Regulasi", "Latitude Rumah", "Longitude Rumah", "Rata-rata Panen (kg)", "Estimasi Panen Petani (kg)", "Pohon Dideres Petani", "Tanggal Bergabung", "Kode Lahan", "Pemilik Lahan", "Pohon Kelapa", "Pohon Dideres Lahan", "Estimasi Panen Lahan (kg)", "Luas (ha)", "Koordinat Lahan", "Jenis Tanah", "Status Lahan", "Organik Lahan", "Status Kelengkapan", "Kekurangan"]
+      : ["Kode", "Nama", "Estimasi Panen Petani (kg)", "Pohon Dideres Petani", "Jumlah Lahan", "Kelengkapan (%)", "Status AFL", "Kekurangan"];
+    const lines = preview
+      ? shown.flatMap((r) => (r.lands.length ? r.lands.map((x) => x.land) : [null]).map((l) => [r.farmer.kode_petani, r.farmer.nama, r.farmer.alamat ?? "", r.farmer.alamat_rumah ?? "", r.farmer.status ?? "", r.farmer.is_organic ? "Organik" : "Konvensional", r.farmer.regulasi ?? "", r.farmer.koordinat_lat ?? "", r.farmer.koordinat_lng ?? "", r.farmer.rata_rata_panen ?? "", r.farmer.estimasi_panen_kg ?? "", r.farmer.jumlah_pohon_dideres ?? "", r.farmer.tanggal_bergabung ?? "", l?.nama_lahan ?? "", l?.nama_pemilik_lahan ?? "", l?.jumlah_pohon_kelapa ?? "", l?.jumlah_pohon_dideres ?? "", l?.estimasi_panen_kg ?? "", l?.luas ?? "", l?.koordinat ?? "", l?.jenis_tanah ?? "", l?.status ?? "", l ? ((l.is_organic ?? r.farmer.is_organic) ? "Organik" : "Konvensional") : "", r.missing.length ? "Belum lengkap" : "Siap AFL", r.missing.join("; ")].map(esc).join(",")))
+      : shown.map((r) => [r.farmer.kode_petani, r.farmer.nama, r.farmer.estimasi_panen_kg ?? "", r.farmer.jumlah_pohon_dideres ?? "", r.lands.length, r.score, r.missing.length ? "Belum lengkap" : "Siap AFL", r.missing.join("; ")].map(esc).join(","));
     const blob = new Blob(["\uFEFF" + [head.map(esc).join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `kelengkapan-afl-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `${preview ? "preview-afl" : "kelengkapan-afl"}-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
 
   return (
-    <Card className="shadow-gentle border-border/50">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5" /> Kelengkapan Data AFL</CardTitle>
-        <CardDescription>Ringkasan kelengkapan data setiap petani untuk pendaftaran Approved Farmer List.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+    <section className="space-y-4">
+      <header className="space-y-1">
+        <CardTitle className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5" /> {preview ? "Preview Data AFL" : "Kelengkapan Data AFL"}</CardTitle>
+        <CardDescription>Approved Farmer List</CardDescription>
+      </header>
+      <div className="space-y-4">
         <div className="grid grid-cols-3 gap-3">
           <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Total petani</p><p className="text-2xl font-bold">{rows.length}</p></div>
           <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Siap AFL</p><p className="text-2xl font-bold text-primary">{complete}</p></div>
@@ -122,6 +135,7 @@ export function AFLCompletenessReport() {
               <SelectItem value="complete">Siap AFL</SelectItem>
             </SelectContent>
           </Select>
+          <Button variant="outline" onClick={() => setRefresh((n) => n + 1)} disabled={loading}>Perbarui Data</Button>
           <Button variant="outline" onClick={exportCsv} disabled={!shown.length}><Download className="mr-2 h-4 w-4" />Unduh CSV</Button>
         </div>
         {loading && <p className="text-sm text-muted-foreground">Memuat data...</p>}
@@ -143,6 +157,12 @@ export function AFLCompletenessReport() {
                   <p className="w-full text-xs text-destructive">Kurang: {r.missing.join(", ")}</p>
                 )}
               </summary>
+              {preview && <div className="border-t p-3 space-y-4">
+                <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {Object.entries({ "Alamat": r.farmer.alamat, "Alamat Rumah": r.farmer.alamat_rumah, "Estimasi Hasil Panen (kg)": r.farmer.estimasi_panen_kg, "Jumlah Pohon Dideres": r.farmer.jumlah_pohon_dideres, "Rata-rata Panen (kg)": r.farmer.rata_rata_panen, "Koordinat Rumah": r.farmer.koordinat_lat != null && r.farmer.koordinat_lng != null ? `${r.farmer.koordinat_lat}, ${r.farmer.koordinat_lng}` : null, "Status": r.farmer.status, "Sertifikasi": r.farmer.is_organic ? "Organik" : "Konvensional", "Regulasi": r.farmer.regulasi, "Tanggal Bergabung": r.farmer.tanggal_bergabung }).map(([label, v]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-sm break-words">{v == null || v === "" ? "Belum diisi" : typeof v === "number" ? v.toLocaleString("id-ID") : v}</dd></div>)}
+                </dl>
+                <div className="overflow-x-auto"><Table><TableHeader><TableRow>{["Lahan", "Pemilik", "Pohon Kelapa", "Pohon Dideres", "Estimasi Panen (kg)", "Luas (ha)", "Koordinat", "Jenis Tanah", "Status", "Sertifikasi", "Foto Lahan"].map((h) => <TableHead key={h} className="whitespace-nowrap">{h}</TableHead>)}</TableRow></TableHeader><TableBody>{r.lands.map(({ land: l, hasPhoto }) => <TableRow key={l.id}>{[l.nama_lahan, l.nama_pemilik_lahan, l.jumlah_pohon_kelapa, l.jumlah_pohon_dideres, l.estimasi_panen_kg, l.luas, l.koordinat, l.jenis_tanah, l.status, (l.is_organic ?? r.farmer.is_organic) ? "Organik" : "Konvensional", hasPhoto ? "Ada" : "Belum ada"].map((v, i) => <TableCell key={i} className="whitespace-nowrap">{v == null || v === "" ? "Belum diisi" : typeof v === "number" ? v.toLocaleString("id-ID") : v}</TableCell>)}</TableRow>)}</TableBody></Table></div>
+              </div>}
               <div className="grid gap-1 border-t p-3 sm:grid-cols-2">
                 {r.checks.map((c) => (
                   <div key={c.label} className="flex items-center gap-2 text-sm">
@@ -155,7 +175,7 @@ export function AFLCompletenessReport() {
           ))}
           {!loading && !shown.length && <p className="text-sm text-muted-foreground">Tidak ada data.</p>}
         </div>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }

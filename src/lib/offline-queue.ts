@@ -48,7 +48,9 @@ export type QueueItem =
         id: string;
         kode_petani: string;
         nama: string;
-        no_telepon: string | null;
+        no_telepon?: string | null;
+        estimasi_panen_kg?: number | null;
+        jumlah_pohon_dideres?: number | null;
         alamat_rumah: string | null;
         alamat: string | null;
         koordinat_lat: number | null;
@@ -65,6 +67,10 @@ export type QueueItem =
         id: string;
         petani_id: string;
         nama_lahan: string;
+        nama_pemilik_lahan?: string | null;
+        estimasi_panen_kg?: number | null;
+        jumlah_pohon_kelapa?: number | null;
+        jumlah_pohon_dideres?: number | null;
         luas: number | null;
         lokasi: string | null;
         koordinat: string | null;

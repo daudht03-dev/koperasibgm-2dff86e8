@@ -1,0 +1,4 @@
+ALTER TABLE public.petani ADD COLUMN IF NOT EXISTS estimasi_panen_kg numeric, ADD COLUMN IF NOT EXISTS jumlah_pohon_dideres integer;
+ALTER TABLE public.lahan ADD COLUMN IF NOT EXISTS jumlah_pohon_kelapa integer, ADD COLUMN IF NOT EXISTS jumlah_pohon_dideres integer, ADD COLUMN IF NOT EXISTS estimasi_panen_kg numeric, ADD COLUMN IF NOT EXISTS nama_pemilik_lahan text;
+COMMENT ON COLUMN public.petani.estimasi_panen_kg IS 'AFL harvest estimate in kg, separate from daily rata_rata_panen.';
+COMMENT ON COLUMN public.lahan.nama_pemilik_lahan IS 'Land owner name entered or selected from existing land owner names.';

@@ -29,6 +29,13 @@
       "when": 1795833850473,
       "tag": "0003_restrict_public_changelog_reads",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796023911298,
+      "tag": "0004_add_afl_farmer_land_information",
+      "breakpoints": true
     }
   ]
 }

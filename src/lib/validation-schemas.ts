@@ -1,7 +1,13 @@
 import { z } from "zod";
 
+const aflNumber = (integer = false) => z.string().trim().optional()
+  .refine((v) => !v || (Number.isFinite(Number(v)) && Number(v) >= 0), "Masukkan angka nol atau lebih")
+  .refine((v) => !v || !integer || Number.isInteger(Number(v)), "Jumlah pohon harus bilangan bulat");
+
 // Farmer validation schema
 export const farmerSchema = z.object({
+  estimasi_panen_kg: aflNumber(),
+  jumlah_pohon_dideres: aflNumber(true),
   nama: z.string()
     .trim()
     .min(1, "Nama petani harus diisi")
@@ -28,6 +34,10 @@ export const farmerSchema = z.object({
 
 // Land validation schema
 export const landSchema = z.object({
+  estimasi_panen_kg: aflNumber(),
+  jumlah_pohon_kelapa: aflNumber(true),
+  jumlah_pohon_dideres: aflNumber(true),
+  nama_pemilik_lahan: z.string().trim().max(100, "Nama pemilik maksimal 100 karakter").optional(),
   nama_lahan: z.string()
     .trim()
     .min(1, "Nama lahan harus diisi")

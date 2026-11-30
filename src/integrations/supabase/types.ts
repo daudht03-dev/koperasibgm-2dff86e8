@@ -563,39 +563,51 @@ export type Database = {
       lahan: {
         Row: {
           created_at: string | null
+          estimasi_panen_kg: number | null
           id: string
           is_organic: boolean | null
           jenis_tanah: string | null
+          jumlah_pohon_dideres: number | null
+          jumlah_pohon_kelapa: number | null
           koordinat: string | null
           lokasi: string | null
           luas: number | null
           nama_lahan: string
+          nama_pemilik_lahan: string | null
           petani_id: string | null
           status: string | null
           updated_at: string | null
         }
         Insert: {
           created_at?: string | null
+          estimasi_panen_kg?: number | null
           id?: string
           is_organic?: boolean | null
           jenis_tanah?: string | null
+          jumlah_pohon_dideres?: number | null
+          jumlah_pohon_kelapa?: number | null
           koordinat?: string | null
           lokasi?: string | null
           luas?: number | null
           nama_lahan: string
+          nama_pemilik_lahan?: string | null
           petani_id?: string | null
           status?: string | null
           updated_at?: string | null
         }
         Update: {
           created_at?: string | null
+          estimasi_panen_kg?: number | null
           id?: string
           is_organic?: boolean | null
           jenis_tanah?: string | null
+          jumlah_pohon_dideres?: number | null
+          jumlah_pohon_kelapa?: number | null
           koordinat?: string | null
           lokasi?: string | null
           luas?: number | null
           nama_lahan?: string
+          nama_pemilik_lahan?: string | null
           petani_id?: string | null
           status?: string | null
           updated_at?: string | null
@@ -970,9 +982,11 @@ export type Database = {
           alamat: string | null
           alamat_rumah: string | null
           created_at: string | null
+          estimasi_panen_kg: number | null
           foto_url: string | null
           id: string
           is_organic: boolean | null
+          jumlah_pohon_dideres: number | null
           kode_petani: string
           koordinat_lat: number | null
           koordinat_lng: number | null
@@ -990,9 +1004,11 @@ export type Database = {
           alamat?: string | null
           alamat_rumah?: string | null
           created_at?: string | null
+          estimasi_panen_kg?: number | null
           foto_url?: string | null
           id?: string
           is_organic?: boolean | null
+          jumlah_pohon_dideres?: number | null
           kode_petani: string
           koordinat_lat?: number | null
           koordinat_lng?: number | null
@@ -1010,9 +1026,11 @@ export type Database = {
           alamat?: string | null
           alamat_rumah?: string | null
           created_at?: string | null
+          estimasi_panen_kg?: number | null
           foto_url?: string | null
           id?: string
           is_organic?: boolean | null
+          jumlah_pohon_dideres?: number | null
           kode_petani?: string
           koordinat_lat?: number | null
           koordinat_lng?: number | null

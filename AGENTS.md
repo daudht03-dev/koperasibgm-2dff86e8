@@ -2,3 +2,5 @@
 - Photo writers share photo-path helpers for storage paths and persisted references so online uploads, new versions, and offline replay enforce identical sensitive-photo handling; offline replay passes its creation timestamp to preserve retry paths.
 - Role-scoped dashboards reuse one document-photo gallery so KTP access remains governed by the existing restrictive row and storage policies.
 - Document corrections use a dedicated strip editor and update the same photo row with optimistic file-path checks; keep old files for version history and remove all referenced versions on confirmed deletion, relying on existing writer RLS.
+- AFL estimates are stored separately from daily harvest averages; shared input fields and one report with a preview mode keep camera/admin/field forms and AFL outputs aligned.
+- Land owner names are stored on lands and reused through a searchable selector, including offline cached names; this avoids introducing a separate owner registry.

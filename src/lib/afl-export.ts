@@ -36,8 +36,9 @@ export const exportAFL = async ({
 }: AFLOptions) => {
   const zip = new JSZip();
   const folderName = `AFL-${new Date().toISOString().slice(0, 10)}`;
-  const root = zip.folder(folderName)!;
-  const photoDir = root.folder("foto")!;
+  const root = zip.folder(folderName);
+  const photoDir = root?.folder("foto");
+  if (!root || !photoDir) throw new Error("Gagal menyiapkan arsip AFL");
 
   const byFarmer: Record<string, EntityPhoto[]> = {};
   const byLand: Record<string, EntityPhoto[]> = {};
@@ -60,7 +61,8 @@ export const exportAFL = async ({
     "Nama",
     "Alamat",
     "Alamat Rumah",
-    "No Telepon",
+    "Estimasi Hasil Panen (kg)",
+    "Jumlah Pohon Dideres",
     "Status",
     "Organik",
     "Regulasi",
@@ -81,7 +83,8 @@ export const exportAFL = async ({
       f.nama,
       f.alamat ?? "",
       f.alamat_rumah ?? "",
-      f.no_telepon ?? "",
+      f.estimasi_panen_kg ?? "",
+      f.jumlah_pohon_dideres ?? "",
       f.status ?? "",
       f.is_organic ? "Organik" : "Konvensional",
       f.regulasi ?? "",
@@ -102,7 +105,10 @@ export const exportAFL = async ({
     "Nama Petani",
     "Nama Lahan",
     "Luas (ha)",
-    "Lokasi",
+    "Nama Pemilik Lahan",
+    "Jumlah Pohon Kelapa",
+    "Jumlah Pohon Dideres",
+    "Estimasi Hasil Panen (kg)",
     "Koordinat",
     "Jenis Tanah",
     "Status",
@@ -121,7 +127,10 @@ export const exportAFL = async ({
         f?.nama ?? "",
         l.nama_lahan,
         l.luas ?? "",
-        l.lokasi ?? "",
+        l.nama_pemilik_lahan ?? "",
+        l.jumlah_pohon_kelapa ?? "",
+        l.jumlah_pohon_dideres ?? "",
+        l.estimasi_panen_kg ?? "",
         l.koordinat ?? "",
         l.jenis_tanah ?? "",
         l.status ?? "",
@@ -158,7 +167,8 @@ export const exportAFL = async ({
     let done = 0;
     for (const p of withUrl) {
       try {
-        const res = await fetch(p.url!);
+        if (!p.url) continue;
+        const res = await fetch(p.url);
         if (res.ok) photoDir.file(photoFileName(p), await res.blob());
       } catch {
         /* skip unreachable file */

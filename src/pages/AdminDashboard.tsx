@@ -24,7 +24,7 @@ import { useProducts } from "@/hooks/use-products";
 import { useCompanyProfile } from "@/hooks/use-company-profile";
 import { useHarvests } from "@/hooks/use-harvests";
 import { useNavigate, Link } from "react-router-dom";
-import { Users, MapPin, Settings, Plus, LogOut, Edit, Trash2, Package, Building, BarChart3, Calendar, Eye, QrCode, Printer, Upload, Map as MapIcon, ArrowUpDown, ArrowUp, ArrowDown, Search, History, Download, Camera, FileCheck2, Images } from "lucide-react";
+import { Users, MapPin, Settings, Plus, LogOut, Edit, Trash2, Package, Building, BarChart3, Calendar, Eye, QrCode, Printer, Upload, Map as MapIcon, ArrowUpDown, ArrowUp, ArrowDown, Search, History, Download, Camera, FileCheck2, Images, ClipboardCheck } from "lucide-react";
 import { LandMapTab } from "@/components/LandMapTab";
 import { GPSMapCamera } from "@/components/GPSMapCamera";
 import { FarmerBatchImport } from "@/components/FarmerBatchImport";
@@ -51,6 +51,7 @@ import { LocationConfirmationBadge } from "@/components/LocationConfirmationPane
 import { useDraftForm } from "@/hooks/use-draft-form";
 import { DokumenReviewPanel } from "@/components/DokumenReviewPanel";
 import { DokumenPhotoGallery } from "@/components/DokumenPhotoGallery";
+import { AFLNumberField, LandOwnerField } from "@/components/AFLDataFields";
 import { AFLCompletenessReport } from "@/components/AFLCompletenessReport";
 
 const relativeTime = (ts: number): string => {
@@ -89,7 +90,8 @@ interface FarmerFormValues {
   nama: string;
   kode_petani: string;
   alamat: string;
-  no_telepon: string;
+  estimasi_panen_kg: string;
+  jumlah_pohon_dideres: string;
   alamat_rumah: string;
 }
 
@@ -97,7 +99,8 @@ const EMPTY_FARMER_FORM: FarmerFormValues = {
   nama: "",
   kode_petani: "",
   alamat: "",
-  no_telepon: "",
+  estimasi_panen_kg: "",
+  jumlah_pohon_dideres: "",
   alamat_rumah: "",
 };
 
@@ -119,7 +122,8 @@ export const FarmerFormDialog = ({
         nama: editingFarmer.nama ?? "",
         kode_petani: editingFarmer.kode_petani ?? "",
         alamat: editingFarmer.alamat ?? "",
-        no_telepon: editingFarmer.no_telepon ?? "",
+        estimasi_panen_kg: editingFarmer.estimasi_panen_kg != null ? String(editingFarmer.estimasi_panen_kg) : "",
+        jumlah_pohon_dideres: editingFarmer.jumlah_pohon_dideres != null ? String(editingFarmer.jumlah_pohon_dideres) : "",
         alamat_rumah: editingFarmer.alamat_rumah ?? "",
       }
     : EMPTY_FARMER_FORM;
@@ -138,13 +142,14 @@ export const FarmerFormDialog = ({
         nama: validated.nama,
         kode_petani: validated.kode_petani,
         alamat: validated.alamat,
-        no_telepon: validated.no_telepon || null,
+        estimasi_panen_kg: validated.estimasi_panen_kg ? Number(validated.estimasi_panen_kg) : null,
+        jumlah_pohon_dideres: validated.jumlah_pohon_dideres ? Number(validated.jumlah_pohon_dideres) : null,
         alamat_rumah: validated.alamat_rumah || null,
       };
       if (editingFarmer) {
         if (!navigator.onLine) {
           const fields: Record<string, unknown> = {};
-          const farmerKeys = ["nama", "kode_petani", "alamat", "no_telepon", "alamat_rumah"] as const;
+          const farmerKeys = ["nama", "kode_petani", "alamat", "estimasi_panen_kg", "jumlah_pohon_dideres", "alamat_rumah"] as const;
           for (const key of farmerKeys) {
             if (payload[key] !== initialValues[key]) fields[key] = payload[key];
           }
@@ -226,18 +231,9 @@ export const FarmerFormDialog = ({
           <p className="text-sm text-destructive mt-1">{errors.kode_petani}</p>
         )}
       </div>
-      <div>
-        <Label htmlFor="no-telepon">No. Telepon (Opsional)</Label>
-        <Input
-          id="no-telepon"
-          value={values.no_telepon}
-          onChange={(e) => setValues((prev) => ({ ...prev, no_telepon: e.target.value }))}
-          placeholder="Contoh: 081234567890"
-          className={errors.no_telepon ? "border-destructive" : ""}
-        />
-        {errors.no_telepon && (
-          <p className="text-sm text-destructive mt-1">{errors.no_telepon}</p>
-        )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <AFLNumberField label="Estimasi Hasil Panen (kg)" value={values.estimasi_panen_kg} onChange={(v) => setValues((prev) => ({ ...prev, estimasi_panen_kg: v }))} error={errors.estimasi_panen_kg} />
+        <AFLNumberField label="Jumlah Pohon Dideres" integer value={values.jumlah_pohon_dideres} onChange={(v) => setValues((prev) => ({ ...prev, jumlah_pohon_dideres: v }))} error={errors.jumlah_pohon_dideres} />
       </div>
       <div>
         <Label htmlFor="alamat">Alamat</Label>
@@ -276,7 +272,10 @@ export const FarmerFormDialog = ({
 
 interface LandFormValues {
   nama_lahan: string;
-  lokasi: string;
+  estimasi_panen_kg: string;
+  jumlah_pohon_kelapa: string;
+  jumlah_pohon_dideres: string;
+  nama_pemilik_lahan: string;
   petani_id: string;
   is_organic: boolean;
   luas: string;
@@ -287,7 +286,10 @@ interface LandFormValues {
 
 const EMPTY_LAND_FORM: LandFormValues = {
   nama_lahan: "",
-  lokasi: "",
+  estimasi_panen_kg: "",
+  jumlah_pohon_kelapa: "",
+  jumlah_pohon_dideres: "",
+  nama_pemilik_lahan: "",
   petani_id: "",
   is_organic: true,
   luas: "",
@@ -309,10 +311,14 @@ export const LandFormDialog = ({
   updateLand: (id: string, land: any) => Promise<boolean>;
   onClose: () => void;
 }) => {
+  const { lands: ownerLands } = useLands();
   const initialValues: LandFormValues = editingLand
     ? {
         nama_lahan: editingLand.nama_lahan ?? "",
-        lokasi: editingLand.lokasi ?? "",
+        estimasi_panen_kg: editingLand.estimasi_panen_kg != null ? String(editingLand.estimasi_panen_kg) : "",
+        jumlah_pohon_kelapa: editingLand.jumlah_pohon_kelapa != null ? String(editingLand.jumlah_pohon_kelapa) : "",
+        jumlah_pohon_dideres: editingLand.jumlah_pohon_dideres != null ? String(editingLand.jumlah_pohon_dideres) : "",
+        nama_pemilik_lahan: editingLand.nama_pemilik_lahan ?? "",
         petani_id: editingLand.petani_id || "none",
         is_organic: editingLand.is_organic ?? true,
         luas: editingLand.luas != null ? String(editingLand.luas) : "",
@@ -334,7 +340,10 @@ export const LandFormDialog = ({
       setSaving(true);
       const payload = {
         nama_lahan: validated.nama_lahan,
-        lokasi: validated.lokasi || null,
+        estimasi_panen_kg: validated.estimasi_panen_kg ? Number(validated.estimasi_panen_kg) : null,
+        jumlah_pohon_kelapa: validated.jumlah_pohon_kelapa ? Number(validated.jumlah_pohon_kelapa) : null,
+        jumlah_pohon_dideres: validated.jumlah_pohon_dideres ? Number(validated.jumlah_pohon_dideres) : null,
+        nama_pemilik_lahan: validated.nama_pemilik_lahan || null,
         petani_id:
           validated.petani_id && validated.petani_id !== "none" ? validated.petani_id : null,
         is_organic: validated.is_organic ?? true,
@@ -345,7 +354,7 @@ export const LandFormDialog = ({
       };
       if (editingLand && !navigator.onLine) {
         const fields: Record<string, unknown> = {};
-        const landKeys = ["nama_lahan", "lokasi", "petani_id", "is_organic", "luas", "jenis_tanah", "status", "koordinat"] as const;
+        const landKeys = ["nama_lahan", "estimasi_panen_kg", "jumlah_pohon_kelapa", "jumlah_pohon_dideres", "nama_pemilik_lahan", "petani_id", "is_organic", "luas", "jenis_tanah", "status", "koordinat"] as const;
         for (const key of landKeys) {
           if (payload[key] !== initialValues[key]) fields[key] = payload[key];
         }
@@ -433,17 +442,11 @@ export const LandFormDialog = ({
           </SelectContent>
         </Select>
       </div>
-      <div>
-        <Label htmlFor="lokasi">Lokasi Lahan (Opsional)</Label>
-        <Textarea
-          id="lokasi"
-          value={values.lokasi}
-          onChange={(e) => setValues((prev) => ({ ...prev, lokasi: e.target.value }))}
-          placeholder="Deskripsi lokasi atau catatan tentang lahan ini"
-          rows={3}
-          className={errors.lokasi ? "border-destructive" : ""}
-        />
-        {errors.lokasi && <p className="text-sm text-destructive mt-1">{errors.lokasi}</p>}
+      <LandOwnerField value={values.nama_pemilik_lahan} names={ownerLands.map((l) => l.nama_pemilik_lahan)} onChange={(v) => setValues((prev) => ({ ...prev, nama_pemilik_lahan: v }))} />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <AFLNumberField label="Jumlah Pohon Kelapa" integer value={values.jumlah_pohon_kelapa} onChange={(v) => setValues((prev) => ({ ...prev, jumlah_pohon_kelapa: v }))} error={errors.jumlah_pohon_kelapa} />
+        <AFLNumberField label="Jumlah Pohon Dideres" integer value={values.jumlah_pohon_dideres} onChange={(v) => setValues((prev) => ({ ...prev, jumlah_pohon_dideres: v }))} error={errors.jumlah_pohon_dideres} />
+        <AFLNumberField label="Estimasi Hasil Panen (kg)" value={values.estimasi_panen_kg} onChange={(v) => setValues((prev) => ({ ...prev, estimasi_panen_kg: v }))} error={errors.estimasi_panen_kg} />
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
@@ -536,7 +539,7 @@ const AdminDashboard = () => {
   const fieldOnly = !isAdmin && (isPengawas || isStafLapang);
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<"farmers" | "lands" | "map" | "products" | "statistics" | "profile" | "labels" | "public-profile" | "dokumen" | "dokumen-galeri" | "kelengkapan">("farmers");
+  const [activeTab, setActiveTab] = useState<"farmers" | "lands" | "map" | "products" | "statistics" | "profile" | "labels" | "public-profile" | "dokumen" | "dokumen-galeri" | "kelengkapan" | "afl-preview">("farmers");
   const [farmerSortOrder, setFarmerSortOrder] = useState<"asc" | "desc" | null>(null);
   const [landSortOrder, setLandSortOrder] = useState<"asc" | "desc" | null>(null);
   const [farmerSearch, setFarmerSearch] = useState("");
@@ -1160,6 +1163,7 @@ const AdminDashboard = () => {
               { key: "labels", label: "Label Kemasan", icon: Printer },
               { key: "public-profile", label: "Profil Publik", icon: Eye },
               { key: "dokumen-galeri", label: "Galeri Dokumen", icon: Images },
+              { key: "afl-preview", label: "Preview AFL", icon: ClipboardCheck },
               { key: "kelengkapan", label: "Kelengkapan AFL", icon: FileCheck2 },
               { key: "dokumen", label: "Tinjauan Dokumen", icon: FileCheck2 },
             ]
@@ -1185,6 +1189,8 @@ const AdminDashboard = () => {
         {activeTab === "dokumen" && !fieldOnly && <DokumenReviewPanel />}
         {activeTab === "dokumen-galeri" && <DokumenPhotoGallery />}
         {activeTab === "kelengkapan" && !fieldOnly && <AFLCompletenessReport />}
+
+        {activeTab === "afl-preview" && !fieldOnly && <AFLCompletenessReport preview />}
 
         {/* Farmers Tab */}
         {activeTab === "farmers" && (
