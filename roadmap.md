@@ -16,3 +16,4 @@
 - [x] Add admin AFL preview and update completeness and AFL CSV columns.
 
 - AFL update: six new database fields confirmed; two focused schema checks passed. No full browser/data-entry exercise was run; the requesting user has no app account available for self sign-in.
+- [x] Auto-sync AFL master list via database triggers on farmer/land/photo changes.

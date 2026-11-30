@@ -14,6 +14,86 @@ export type Database = {
   }
   public: {
     Tables: {
+      afl_master: {
+        Row: {
+          ada_foto_ktp: boolean
+          ada_foto_pelatihan: boolean
+          ada_foto_rumah: boolean
+          alamat: string | null
+          alamat_rumah: string | null
+          estimasi_panen_kg: number | null
+          is_organic: boolean | null
+          jumlah_lahan: number
+          jumlah_pohon_dideres: number | null
+          kekurangan: string[]
+          kode_petani: string
+          koordinat_lat: number | null
+          koordinat_lng: number | null
+          lahan: Json
+          nama: string
+          petani_id: string
+          rata_rata_panen: number | null
+          regulasi: string | null
+          siap_afl: boolean
+          skor: number
+          synced_at: string
+        }
+        Insert: {
+          ada_foto_ktp?: boolean
+          ada_foto_pelatihan?: boolean
+          ada_foto_rumah?: boolean
+          alamat?: string | null
+          alamat_rumah?: string | null
+          estimasi_panen_kg?: number | null
+          is_organic?: boolean | null
+          jumlah_lahan?: number
+          jumlah_pohon_dideres?: number | null
+          kekurangan?: string[]
+          kode_petani: string
+          koordinat_lat?: number | null
+          koordinat_lng?: number | null
+          lahan?: Json
+          nama: string
+          petani_id: string
+          rata_rata_panen?: number | null
+          regulasi?: string | null
+          siap_afl?: boolean
+          skor?: number
+          synced_at?: string
+        }
+        Update: {
+          ada_foto_ktp?: boolean
+          ada_foto_pelatihan?: boolean
+          ada_foto_rumah?: boolean
+          alamat?: string | null
+          alamat_rumah?: string | null
+          estimasi_panen_kg?: number | null
+          is_organic?: boolean | null
+          jumlah_lahan?: number
+          jumlah_pohon_dideres?: number | null
+          kekurangan?: string[]
+          kode_petani?: string
+          koordinat_lat?: number | null
+          koordinat_lng?: number | null
+          lahan?: Json
+          nama?: string
+          petani_id?: string
+          rata_rata_panen?: number | null
+          regulasi?: string | null
+          siap_afl?: boolean
+          skor?: number
+          synced_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "afl_master_petani_id_fkey"
+            columns: ["petani_id"]
+            isOneToOne: true
+            referencedRelation: "petani"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       auditor_access_log: {
         Row: {
           accessed_at: string
@@ -1327,6 +1407,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      refresh_afl_master: { Args: { _petani_id: string }; Returns: undefined }
     }
     Enums: {
       app_role:

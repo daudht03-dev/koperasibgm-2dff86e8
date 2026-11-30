@@ -36,6 +36,12 @@ export function AFLCompletenessReport({ preview = false }: { preview?: boolean }
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | "complete" | "incomplete">("all");
 
+  const [syncedAt, setSyncedAt] = useState<string | null>(null);
+  useEffect(() => {
+    supabase.from("afl_master").select("synced_at").order("synced_at", { ascending: false }).limit(1)
+      .then(({ data }) => setSyncedAt(data?.[0]?.synced_at ?? null));
+  }, [refresh]);
+
   useEffect(() => {
     (async () => {
       try {
@@ -114,7 +120,7 @@ export function AFLCompletenessReport({ preview = false }: { preview?: boolean }
     <section className="space-y-4">
       <header className="space-y-1">
         <CardTitle className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5" /> {preview ? "Preview Data AFL" : "Kelengkapan Data AFL"}</CardTitle>
-        <CardDescription>Approved Farmer List</CardDescription>
+        <CardDescription>Approved Farmer List • tersinkron otomatis ke database master setiap petani, lahan, atau foto disimpan{syncedAt ? ` (terakhir ${new Date(syncedAt).toLocaleString("id-ID")})` : ""}</CardDescription>
       </header>
       <div className="space-y-4">
         <div className="grid grid-cols-3 gap-3">
