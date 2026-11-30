@@ -51,6 +51,7 @@ import { LocationConfirmationBadge } from "@/components/LocationConfirmationPane
 import { useDraftForm } from "@/hooks/use-draft-form";
 import { DokumenReviewPanel } from "@/components/DokumenReviewPanel";
 import { DokumenPhotoGallery } from "@/components/DokumenPhotoGallery";
+import { AFLCompletenessReport } from "@/components/AFLCompletenessReport";
 
 const relativeTime = (ts: number): string => {
   const diff = Date.now() - ts;
@@ -535,7 +536,7 @@ const AdminDashboard = () => {
   const fieldOnly = !isAdmin && (isPengawas || isStafLapang);
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<"farmers" | "lands" | "map" | "products" | "statistics" | "profile" | "labels" | "public-profile" | "dokumen" | "dokumen-galeri">("farmers");
+  const [activeTab, setActiveTab] = useState<"farmers" | "lands" | "map" | "products" | "statistics" | "profile" | "labels" | "public-profile" | "dokumen" | "dokumen-galeri" | "kelengkapan">("farmers");
   const [farmerSortOrder, setFarmerSortOrder] = useState<"asc" | "desc" | null>(null);
   const [landSortOrder, setLandSortOrder] = useState<"asc" | "desc" | null>(null);
   const [farmerSearch, setFarmerSearch] = useState("");
@@ -1159,6 +1160,7 @@ const AdminDashboard = () => {
               { key: "labels", label: "Label Kemasan", icon: Printer },
               { key: "public-profile", label: "Profil Publik", icon: Eye },
               { key: "dokumen-galeri", label: "Galeri Dokumen", icon: Images },
+              { key: "kelengkapan", label: "Kelengkapan AFL", icon: FileCheck2 },
               { key: "dokumen", label: "Tinjauan Dokumen", icon: FileCheck2 },
             ]
               .filter(({ key }) => !fieldOnly || ["farmers", "lands", "map", "dokumen-galeri"].includes(key))
@@ -1182,6 +1184,7 @@ const AdminDashboard = () => {
 
         {activeTab === "dokumen" && !fieldOnly && <DokumenReviewPanel />}
         {activeTab === "dokumen-galeri" && <DokumenPhotoGallery />}
+        {activeTab === "kelengkapan" && !fieldOnly && <AFLCompletenessReport />}
 
         {/* Farmers Tab */}
         {activeTab === "farmers" && (
