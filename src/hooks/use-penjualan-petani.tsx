@@ -242,9 +242,10 @@ export const usePenjualanPetani = (pengepulId?: string) => {
 
   const updatePenjualan = async (id: string, updates: Partial<PenjualanPetani>) => {
     try {
+      const { total_harga: _omit, ...payload } = updates;
       const { data, error } = await supabase
         .from("penjualan_petani")
-        .update(updates)
+        .update(payload)
         .eq("id", id)
         .select(`
           *,

@@ -719,9 +719,10 @@ export const usePenjualan = (batchId?: string) => {
 
   const updatePenjualan = async (id: string, updates: Partial<Penjualan>) => {
     try {
+      const { total_harga: _omit, ...payload } = updates;
       const { data, error } = await supabase
         .from("penjualan")
-        .update(updates)
+        .update(payload)
         .eq("id", id)
         .select()
         .single();
