@@ -36,6 +36,25 @@ export function AFLCompletenessReport({ preview = false }: { preview?: boolean }
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | "complete" | "incomplete">("all");
 
+  // Auto-refresh when photos, farmers, lands or the AFL master change, and when the tab regains focus
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout> | undefined;
+    const bump = () => { clearTimeout(t); t = setTimeout(() => setRefresh((n) => n + 1), 800); };
+    const ch = supabase.channel(`afl-report-${preview ? "p" : "c"}`);
+    (["foto_lahan", "petani", "lahan", "afl_master"] as const).forEach((table) =>
+      ch.on("postgres_changes", { event: "*", schema: "public", table }, bump));
+    ch.subscribe();
+    const onVis = () => { if (document.visibilityState === "visible") bump(); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("focus", bump);
+    return () => {
+      clearTimeout(t);
+      supabase.removeChannel(ch);
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("focus", bump);
+    };
+  }, [preview]);
+
   const [syncedAt, setSyncedAt] = useState<string | null>(null);
   useEffect(() => {
     supabase.from("afl_master").select("synced_at").order("synced_at", { ascending: false }).limit(1)
@@ -45,7 +64,7 @@ export function AFLCompletenessReport({ preview = false }: { preview?: boolean }
   useEffect(() => {
     (async () => {
       try {
-        setLoading(true); setError(null);
+        setLoading((prev) => prev && rows.length === 0); setError(null);
         const [farmers, lands, photos] = await Promise.all([
           fetchAll<Farmer>("petani", "*"),
           fetchAll<Land>("lahan", "*"),
