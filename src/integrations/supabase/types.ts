@@ -29,7 +29,7 @@ export type Database = {
           kode_petani: string
           koordinat_lat: number | null
           koordinat_lng: number | null
-          lahan: Json
+          lahan: NonNullable<Json>
           nama: string
           petani_id: string
           rata_rata_panen: number | null
@@ -38,6 +38,7 @@ export type Database = {
           skor: number
           synced_at: string
         }
+        ComputedFields: never
         Insert: {
           ada_foto_ktp?: boolean
           ada_foto_pelatihan?: boolean
@@ -52,7 +53,7 @@ export type Database = {
           kode_petani: string
           koordinat_lat?: number | null
           koordinat_lng?: number | null
-          lahan?: Json
+          lahan?: NonNullable<Json>
           nama: string
           petani_id: string
           rata_rata_panen?: number | null
@@ -75,7 +76,7 @@ export type Database = {
           kode_petani?: string
           koordinat_lat?: number | null
           koordinat_lng?: number | null
-          lahan?: Json
+          lahan?: NonNullable<Json>
           nama?: string
           petani_id?: string
           rata_rata_panen?: number | null
@@ -105,6 +106,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           accessed_at?: string
           email?: string | null
@@ -144,6 +146,7 @@ export type Database = {
           travel_mode: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           dest_code?: string | null
@@ -198,6 +201,7 @@ export type Database = {
           updated_at: string | null
           warna_produk: string | null
         }
+        ComputedFields: never
         Insert: {
           batch_number: string
           created_at?: string | null
@@ -213,7 +217,7 @@ export type Database = {
           petani_id: string
           status?: Database["public"]["Enums"]["batch_status"] | null
           tanggal_penerimaan?: string
-          total_harga?: number | null
+          total_harga?: never
           updated_at?: string | null
           warna_produk?: string | null
         }
@@ -232,7 +236,7 @@ export type Database = {
           petani_id?: string
           status?: Database["public"]["Enums"]["batch_status"] | null
           tanggal_penerimaan?: string
-          total_harga?: number | null
+          total_harga?: never
           updated_at?: string | null
           warna_produk?: string | null
         }
@@ -255,7 +259,7 @@ export type Database = {
       }
       changelog: {
         Row: {
-          changes: Json
+          changes: NonNullable<Json>
           created_at: string | null
           id: string
           is_latest: boolean | null
@@ -264,8 +268,9 @@ export type Database = {
           updated_at: string | null
           version: string
         }
+        ComputedFields: never
         Insert: {
-          changes?: Json
+          changes?: NonNullable<Json>
           created_at?: string | null
           id?: string
           is_latest?: boolean | null
@@ -275,7 +280,7 @@ export type Database = {
           version: string
         }
         Update: {
-          changes?: Json
+          changes?: NonNullable<Json>
           created_at?: string | null
           id?: string
           is_latest?: boolean | null
@@ -290,16 +295,17 @@ export type Database = {
         Row: {
           created_at: string
           foto_id: string
-          hasil: Json
+          hasil: NonNullable<Json>
           id: string
           model: string | null
           reviewed_by: string | null
           verdict: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           foto_id: string
-          hasil: Json
+          hasil: NonNullable<Json>
           id?: string
           model?: string | null
           reviewed_by?: string | null
@@ -308,7 +314,7 @@ export type Database = {
         Update: {
           created_at?: string
           foto_id?: string
-          hasil?: Json
+          hasil?: NonNullable<Json>
           id?: string
           model?: string | null
           reviewed_by?: string | null
@@ -328,9 +334,9 @@ export type Database = {
         Row: {
           catatan: string | null
           created_at: string
-          data_panen: Json
-          data_penjualan: Json
-          data_petani: Json
+          data_panen: NonNullable<Json>
+          data_penjualan: NonNullable<Json>
+          data_petani: NonNullable<Json>
           id: string
           nama_estimasi: string
           pengaturan_petani: Json | null
@@ -338,12 +344,13 @@ export type Database = {
           tanggal_selesai: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           catatan?: string | null
           created_at?: string
-          data_panen: Json
-          data_penjualan: Json
-          data_petani: Json
+          data_panen: NonNullable<Json>
+          data_penjualan: NonNullable<Json>
+          data_petani: NonNullable<Json>
           id?: string
           nama_estimasi: string
           pengaturan_petani?: Json | null
@@ -354,9 +361,9 @@ export type Database = {
         Update: {
           catatan?: string | null
           created_at?: string
-          data_panen?: Json
-          data_penjualan?: Json
-          data_petani?: Json
+          data_panen?: NonNullable<Json>
+          data_penjualan?: NonNullable<Json>
+          data_petani?: NonNullable<Json>
           id?: string
           nama_estimasi?: string
           pengaturan_petani?: Json | null
@@ -391,6 +398,7 @@ export type Database = {
           tipe: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           akurasi_catatan?: string | null
           akurasi_meter?: number | null
@@ -465,9 +473,10 @@ export type Database = {
           foto_id: string
           id: string
           perubahan: Json | null
-          snapshot: Json
+          snapshot: NonNullable<Json>
           versi: number
         }
+        ComputedFields: never
         Insert: {
           aksi: string
           changed_at?: string
@@ -476,7 +485,7 @@ export type Database = {
           foto_id: string
           id?: string
           perubahan?: Json | null
-          snapshot: Json
+          snapshot: NonNullable<Json>
           versi?: number
         }
         Update: {
@@ -487,7 +496,7 @@ export type Database = {
           foto_id?: string
           id?: string
           perubahan?: Json | null
-          snapshot?: Json
+          snapshot?: NonNullable<Json>
           versi?: number
         }
         Relationships: []
@@ -511,6 +520,7 @@ export type Database = {
           tipe_stok: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           catatan?: string | null
@@ -569,6 +579,7 @@ export type Database = {
           updated_at: string | null
           urutan: number | null
         }
+        ComputedFields: never
         Insert: {
           aktif?: boolean | null
           created_at?: string | null
@@ -606,6 +617,7 @@ export type Database = {
           template: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           background_end?: string | null
           background_start?: string | null
@@ -658,6 +670,7 @@ export type Database = {
           status: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           estimasi_panen_kg?: number | null
@@ -706,31 +719,32 @@ export type Database = {
         Row: {
           alasan: string | null
           created_at: string
-          daftar_terhapus: Json
+          daftar_terhapus: NonNullable<Json>
           dihapus_oleh: string | null
           id: string
           jumlah_dihapus: number
-          ringkasan_cascade: Json
+          ringkasan_cascade: NonNullable<Json>
           tipe: string
         }
+        ComputedFields: never
         Insert: {
           alasan?: string | null
           created_at?: string
-          daftar_terhapus?: Json
+          daftar_terhapus?: NonNullable<Json>
           dihapus_oleh?: string | null
           id?: string
           jumlah_dihapus?: number
-          ringkasan_cascade?: Json
+          ringkasan_cascade?: NonNullable<Json>
           tipe: string
         }
         Update: {
           alasan?: string | null
           created_at?: string
-          daftar_terhapus?: Json
+          daftar_terhapus?: NonNullable<Json>
           dihapus_oleh?: string | null
           id?: string
           jumlah_dihapus?: number
-          ringkasan_cascade?: Json
+          ringkasan_cascade?: NonNullable<Json>
           tipe?: string
         }
         Relationships: []
@@ -747,6 +761,7 @@ export type Database = {
           tanggal_panen: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           catatan?: string | null
           created_at?: string | null
@@ -800,6 +815,7 @@ export type Database = {
           tanggal_ambil: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           batch_id?: string | null
           catatan?: string | null
@@ -855,6 +871,7 @@ export type Database = {
           status: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           alamat?: string | null
           created_at?: string | null
@@ -894,6 +911,7 @@ export type Database = {
           tanggal_dokumen: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           catatan?: string | null
@@ -950,6 +968,7 @@ export type Database = {
           total_harga: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           alamat_pembeli?: string | null
           batch_id: string
@@ -964,7 +983,7 @@ export type Database = {
           status_pembayaran?: string | null
           tanggal_kirim?: string | null
           tanggal_penjualan?: string
-          total_harga?: number | null
+          total_harga?: never
           updated_at?: string | null
         }
         Update: {
@@ -981,7 +1000,7 @@ export type Database = {
           status_pembayaran?: string | null
           tanggal_kirim?: string | null
           tanggal_penjualan?: string
-          total_harga?: number | null
+          total_harga?: never
           updated_at?: string | null
         }
         Relationships: [
@@ -1010,6 +1029,7 @@ export type Database = {
           updated_at: string | null
           warna_produk: string | null
         }
+        ComputedFields: never
         Insert: {
           catatan?: string | null
           created_at?: string | null
@@ -1021,7 +1041,7 @@ export type Database = {
           pengepul_id: string
           petani_id: string
           tanggal_jual?: string
-          total_harga?: number | null
+          total_harga?: never
           updated_at?: string | null
           warna_produk?: string | null
         }
@@ -1036,7 +1056,7 @@ export type Database = {
           pengepul_id?: string
           petani_id?: string
           tanggal_jual?: string
-          total_harga?: number | null
+          total_harga?: never
           updated_at?: string | null
           warna_produk?: string | null
         }
@@ -1080,6 +1100,7 @@ export type Database = {
           tanggal_bergabung: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           alamat?: string | null
           alamat_rumah?: string | null
@@ -1147,6 +1168,7 @@ export type Database = {
           stok: number | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           aktif?: boolean | null
           created_at?: string
@@ -1199,6 +1221,7 @@ export type Database = {
           template_settings: Json | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           alamat?: string | null
           created_at?: string | null
@@ -1278,6 +1301,7 @@ export type Database = {
           total_kering_packing: number | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           batch_id: string
           catatan?: string | null
@@ -1292,7 +1316,7 @@ export type Database = {
           kadar_air_awal?: number | null
           lot_number?: string | null
           operator?: string | null
-          penyusutan_kg?: number | null
+          penyusutan_kg?: never
           qc_off?: number | null
           status?: string | null
           suhu_oven?: number | null
@@ -1318,7 +1342,7 @@ export type Database = {
           kadar_air_awal?: number | null
           lot_number?: string | null
           operator?: string | null
-          penyusutan_kg?: number | null
+          penyusutan_kg?: never
           qc_off?: number | null
           status?: string | null
           suhu_oven?: number | null
@@ -1347,6 +1371,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -1369,6 +1394,7 @@ export type Database = {
           name: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1390,9 +1416,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      generate_batch_number: { Args: never; Returns: string }
-      generate_invoice_number: { Args: never; Returns: string }
-      generate_kode_pengepul: { Args: never; Returns: string }
+      generate_batch_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      generate_invoice_number: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      generate_kode_pengepul: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       has_any_role: {
         Args: {
           _roles: Database["public"]["Enums"]["app_role"][]
