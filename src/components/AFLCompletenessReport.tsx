@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { CheckCircle2, XCircle, Download, Search, ClipboardCheck } from "lucide-react";
+import { CheckCircle2, XCircle, Download, Search, ClipboardCheck, Plus, Pencil } from "lucide-react";
 
 type Farmer = Tables<"petani">;
 type Land = Tables<"lahan">;
@@ -28,7 +28,23 @@ async function fetchAll<T>(table: "petani" | "lahan" | "foto_lahan", cols: strin
 type Check = { label: string; ok: boolean };
 type Row = { farmer: Farmer; lands: { land: Land; hasPhoto: boolean; hasCoord: boolean }[]; checks: Check[]; missing: string[]; score: number };
 
-export function AFLCompletenessReport({ preview = false }: { preview?: boolean }) {
+type AFLCompletenessReportProps = {
+  preview?: boolean;
+  refreshToken?: number;
+  onAddFarmer?: () => void;
+  onEditFarmer?: (farmer: Farmer) => void;
+  onAddLand?: (farmerId?: string) => void;
+  onEditLand?: (land: Land) => void;
+};
+
+export function AFLCompletenessReport({
+  preview = false,
+  refreshToken = 0,
+  onAddFarmer,
+  onEditFarmer,
+  onAddLand,
+  onEditLand,
+}: AFLCompletenessReportProps) {
   const [refresh, setRefresh] = useState(0);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -108,7 +124,7 @@ export function AFLCompletenessReport({ preview = false }: { preview?: boolean }
         setLoading(false);
       }
     })();
-  }, [refresh]);
+  }, [refresh, refreshToken]);
 
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -141,6 +157,18 @@ export function AFLCompletenessReport({ preview = false }: { preview?: boolean }
         <CardTitle className="flex items-center gap-2"><ClipboardCheck className="h-5 w-5" /> {preview ? "Preview Data AFL" : "Kelengkapan Data AFL"}</CardTitle>
         <CardDescription>Approved Farmer List • tersinkron otomatis ke database master setiap petani, lahan, atau foto disimpan{syncedAt ? ` (terakhir ${new Date(syncedAt).toLocaleString("id-ID")})` : ""}</CardDescription>
       </header>
+      {preview && (onAddFarmer || onAddLand) && (
+        <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <h3 className="font-semibold">Input Data AFL</h3>
+            <p className="text-sm text-muted-foreground">Isi atau lengkapi data petani dan lahan tanpa berpindah tab.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {onAddFarmer && <Button onClick={onAddFarmer}><Plus className="mr-2 h-4 w-4" />Tambah Petani</Button>}
+            {onAddLand && <Button variant="outline" onClick={() => onAddLand()}><Plus className="mr-2 h-4 w-4" />Tambah Lahan</Button>}
+          </div>
+        </div>
+      )}
       <div className="space-y-4">
         <div className="grid grid-cols-3 gap-3">
           <div className="rounded-lg border p-3"><p className="text-xs text-muted-foreground">Total petani</p><p className="text-2xl font-bold">{rows.length}</p></div>
@@ -183,10 +211,44 @@ export function AFLCompletenessReport({ preview = false }: { preview?: boolean }
                 )}
               </summary>
               {preview && <div className="border-t p-3 space-y-4">
+                {(onEditFarmer || onAddLand) && (
+                  <div className="flex flex-wrap gap-2">
+                    {onEditFarmer && <Button size="sm" variant="outline" onClick={() => onEditFarmer(r.farmer)}><Pencil className="mr-2 h-4 w-4" />Edit Petani</Button>}
+                    {onAddLand && <Button size="sm" variant="outline" onClick={() => onAddLand(r.farmer.id)}><Plus className="mr-2 h-4 w-4" />Tambah Lahan untuk Petani Ini</Button>}
+                  </div>
+                )}
                 <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {Object.entries({ "Alamat": r.farmer.alamat, "Alamat Rumah": r.farmer.alamat_rumah, "Estimasi Hasil Panen (kg)": r.farmer.estimasi_panen_kg, "Jumlah Pohon Dideres": r.farmer.jumlah_pohon_dideres, "Rata-rata Panen (kg)": r.farmer.rata_rata_panen, "Koordinat Rumah": r.farmer.koordinat_lat != null && r.farmer.koordinat_lng != null ? `${r.farmer.koordinat_lat}, ${r.farmer.koordinat_lng}` : null, "Status": r.farmer.status, "Sertifikasi": r.farmer.is_organic ? "Organik" : "Konvensional", "Regulasi": r.farmer.regulasi, "Tanggal Bergabung": r.farmer.tanggal_bergabung }).map(([label, v]) => <div key={label}><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-sm break-words">{v == null || v === "" ? "Belum diisi" : typeof v === "number" ? v.toLocaleString("id-ID") : v}</dd></div>)}
                 </dl>
-                <div className="overflow-x-auto"><Table><TableHeader><TableRow>{["Lahan", "Pemilik", "Pohon Kelapa", "Pohon Dideres", "Estimasi Panen (kg)", "Luas (ha)", "Koordinat", "Jenis Tanah", "Status", "Sertifikasi", "Foto Lahan"].map((h) => <TableHead key={h} className="whitespace-nowrap">{h}</TableHead>)}</TableRow></TableHeader><TableBody>{r.lands.map(({ land: l, hasPhoto }) => <TableRow key={l.id}>{[l.nama_lahan, l.nama_pemilik_lahan, l.jumlah_pohon_kelapa, l.jumlah_pohon_dideres, l.estimasi_panen_kg, l.luas, l.koordinat, l.jenis_tanah, l.status, (l.is_organic ?? r.farmer.is_organic) ? "Organik" : "Konvensional", hasPhoto ? "Ada" : "Belum ada"].map((v, i) => <TableCell key={i} className="whitespace-nowrap">{v == null || v === "" ? "Belum diisi" : typeof v === "number" ? v.toLocaleString("id-ID") : v}</TableCell>)}</TableRow>)}</TableBody></Table></div>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        {["Lahan", "Pemilik", "Pohon Kelapa", "Pohon Dideres", "Estimasi Panen (kg)", "Luas (ha)", "Koordinat", "Jenis Tanah", "Status", "Sertifikasi", "Foto Lahan"].map((h) => <TableHead key={h} className="whitespace-nowrap">{h}</TableHead>)}
+                        {onEditLand && <TableHead>Aksi</TableHead>}
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {r.lands.map(({ land: l, hasPhoto }) => (
+                        <TableRow key={l.id}>
+                          {[l.nama_lahan, l.nama_pemilik_lahan, l.jumlah_pohon_kelapa, l.jumlah_pohon_dideres, l.estimasi_panen_kg, l.luas, l.koordinat, l.jenis_tanah, l.status, (l.is_organic ?? r.farmer.is_organic) ? "Organik" : "Konvensional", hasPhoto ? "Ada" : "Belum ada"].map((v, i) => (
+                            <TableCell key={i} className="whitespace-nowrap">{v == null || v === "" ? "Belum diisi" : typeof v === "number" ? v.toLocaleString("id-ID") : v}</TableCell>
+                          ))}
+                          {onEditLand && (
+                            <TableCell>
+                              <Button size="sm" variant="outline" onClick={() => onEditLand(l)} aria-label={`Edit lahan ${l.nama_lahan}`}>
+                                <Pencil className="mr-2 h-4 w-4" />Edit
+                              </Button>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      ))}
+                      {r.lands.length === 0 && (
+                        <TableRow><TableCell colSpan={onEditLand ? 12 : 11} className="text-center text-sm text-muted-foreground">Belum ada lahan untuk petani ini.</TableCell></TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
               </div>}
               <div className="grid gap-1 border-t p-3 sm:grid-cols-2">
                 {r.checks.map((c) => (

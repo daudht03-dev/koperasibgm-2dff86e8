@@ -301,12 +301,14 @@ const EMPTY_LAND_FORM: LandFormValues = {
 export const LandFormDialog = ({
   editingLand,
   farmers,
+  defaultFarmerId,
   addLand,
   updateLand,
   onClose,
 }: {
   editingLand: any | null;
   farmers: any[];
+  defaultFarmerId?: string;
   addLand: (land: any) => Promise<boolean>;
   updateLand: (id: string, land: any) => Promise<boolean>;
   onClose: () => void;
@@ -326,7 +328,7 @@ export const LandFormDialog = ({
         status: editingLand.status ?? "aktif",
         koordinat: editingLand.koordinat ?? "",
       }
-    : EMPTY_LAND_FORM;
+    : { ...EMPTY_LAND_FORM, petani_id: defaultFarmerId ?? "" };
   const draftKey = editingLand ? `edit-lahan:${editingLand.id}` : "tambah-lahan:baru";
   const { values, setValues, clearDraft, hasDraftAvailable, restoreDraft, savedAt } =
     useDraftForm<LandFormValues>(draftKey, initialValues);
@@ -673,9 +675,11 @@ const AdminDashboard = () => {
 
   // Form states for lands (form values live in LandFormDialog via useDraftForm)
   const [editingLand, setEditingLand] = useState<any | null>(null);
+  const [defaultLandFarmerId, setDefaultLandFarmerId] = useState<string | undefined>(undefined);
   /** Row-camera shortcut: which entity's photo to update via GPSMapCamera. */
   const [cameraTarget, setCameraTarget] = useState<{ kind: "petani" | "lahan"; id: string } | null>(null);
   const [landDialogOpen, setLandDialogOpen] = useState(false);
+  const [aflPreviewRefresh, setAflPreviewRefresh] = useState(0);
   
 
   // Form states for harvest
@@ -720,14 +724,26 @@ const AdminDashboard = () => {
   };
 
   // Handler functions for farmers (submit logic lives in FarmerFormDialog)
+  const handleAddFarmer = () => {
+    setEditingFarmer(null);
+    setFarmerDialogOpen(true);
+  };
+
   const handleEditFarmer = (farmer: any) => {
     setEditingFarmer(farmer);
     setFarmerDialogOpen(true);
   };
 
   // Handler functions for lands (submit logic lives in LandFormDialog)
+  const handleAddLand = (farmerId?: string) => {
+    setEditingLand(null);
+    setDefaultLandFarmerId(farmerId);
+    setLandDialogOpen(true);
+  };
+
   const handleEditLand = (land: any) => {
     setEditingLand(land);
+    setDefaultLandFarmerId(undefined);
     setLandDialogOpen(true);
   };
 
@@ -1190,7 +1206,73 @@ const AdminDashboard = () => {
         {activeTab === "dokumen-galeri" && <DokumenPhotoGallery />}
         {activeTab === "kelengkapan" && !fieldOnly && <AFLCompletenessReport />}
 
-        {activeTab === "afl-preview" && !fieldOnly && <AFLCompletenessReport preview />}
+        {activeTab === "afl-preview" && !fieldOnly && (
+          <>
+            <AFLCompletenessReport
+              preview
+              refreshToken={aflPreviewRefresh}
+              onAddFarmer={handleAddFarmer}
+              onEditFarmer={handleEditFarmer}
+              onAddLand={handleAddLand}
+              onEditLand={handleEditLand}
+            />
+            <Dialog
+              open={farmerDialogOpen}
+              onOpenChange={(open) => {
+                setFarmerDialogOpen(open);
+                if (!open) setEditingFarmer(null);
+              }}
+            >
+              <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>{editingFarmer ? "Edit Data Petani AFL" : "Tambah Petani ke AFL"}</DialogTitle>
+                  <DialogDescription>Data yang disimpan langsung masuk ke Preview AFL dan daftar induk.</DialogDescription>
+                </DialogHeader>
+                <FarmerFormDialog
+                  editingFarmer={editingFarmer}
+                  addFarmer={addFarmer}
+                  updateFarmer={updateFarmer}
+                  onClose={() => {
+                    setFarmerDialogOpen(false);
+                    setEditingFarmer(null);
+                    setAflPreviewRefresh((n) => n + 1);
+                  }}
+                  onCreated={() => undefined}
+                />
+              </DialogContent>
+            </Dialog>
+            <Dialog
+              open={landDialogOpen}
+              onOpenChange={(open) => {
+                setLandDialogOpen(open);
+                if (!open) {
+                  setEditingLand(null);
+                  setDefaultLandFarmerId(undefined);
+                }
+              }}
+            >
+              <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle>{editingLand ? "Edit Data Lahan AFL" : "Tambah Lahan ke AFL"}</DialogTitle>
+                  <DialogDescription>Lengkapi pemilik, jumlah pohon, estimasi panen, dan informasi lahan lainnya.</DialogDescription>
+                </DialogHeader>
+                <LandFormDialog
+                  editingLand={editingLand}
+                  farmers={farmers}
+                  defaultFarmerId={defaultLandFarmerId}
+                  addLand={addLand}
+                  updateLand={updateLand}
+                  onClose={() => {
+                    setLandDialogOpen(false);
+                    setEditingLand(null);
+                    setDefaultLandFarmerId(undefined);
+                    setAflPreviewRefresh((n) => n + 1);
+                  }}
+                />
+              </DialogContent>
+            </Dialog>
+          </>
+        )}
 
         {/* Farmers Tab */}
         {activeTab === "farmers" && (
@@ -1237,9 +1319,7 @@ const AdminDashboard = () => {
                 <Dialog open={farmerDialogOpen} onOpenChange={setFarmerDialogOpen}>
                   <DialogTrigger asChild>
                     <Button
-                      onClick={() => {
-                        setEditingFarmer(null);
-                      }}
+                      onClick={handleAddFarmer}
                       className="bg-gradient-organic shadow-organic hover:shadow-warm"
                     >
                       <Plus className="h-4 w-4 mr-2" />
@@ -1489,9 +1569,7 @@ const AdminDashboard = () => {
               <Dialog open={landDialogOpen} onOpenChange={setLandDialogOpen}>
                   <DialogTrigger asChild>
                     <Button
-                      onClick={() => {
-                        setEditingLand(null);
-                      }}
+                      onClick={() => handleAddLand()}
                       className="bg-gradient-organic shadow-organic hover:shadow-warm"
                     >
                       <Plus className="h-4 w-4 mr-2" />
@@ -1508,11 +1586,13 @@ const AdminDashboard = () => {
                   <LandFormDialog
                     editingLand={editingLand}
                     farmers={farmers}
+                    defaultFarmerId={defaultLandFarmerId}
                     addLand={addLand}
                     updateLand={updateLand}
                     onClose={() => {
                       setLandDialogOpen(false);
                       setEditingLand(null);
+                      setDefaultLandFarmerId(undefined);
                     }}
                   />
                 </DialogContent>

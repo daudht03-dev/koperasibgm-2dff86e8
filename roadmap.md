@@ -17,3 +17,4 @@
 
 - AFL update: six new database fields confirmed; two focused schema checks passed. No full browser/data-entry exercise was run; the requesting user has no app account available for self sign-in.
 - [x] Auto-sync AFL master list via database triggers on farmer/land/photo changes.
+- [x] Add direct farmer/land add/edit forms to Preview AFL, including farmer preselection for new lands and automatic report refresh.
