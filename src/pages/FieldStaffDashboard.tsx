@@ -11,7 +11,9 @@ import { GPSMapCamera } from "@/components/GPSMapCamera";
 import { LandMapTab } from "@/components/LandMapTab";
 import {
   Camera,
+  ClipboardCheck,
   CloudOff,
+  Edit,
   Loader2,
   LogOut,
   MapPin,
@@ -28,7 +30,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useFarmers } from "@/hooks/use-farmers";
 import { useLands } from "@/hooks/use-lands";
 import { FarmerFormDialog, LandFormDialog } from "@/pages/AdminDashboard";
-import { Edit } from "lucide-react";
+import { AFLCompletenessReport } from "@/components/AFLCompletenessReport";
 import type { Tables } from "@/integrations/supabase/types";
 
 /** Dashboard for field staff (staf lapang): capture-first, offline aware. */
@@ -188,16 +190,26 @@ const FieldStaffDashboard = () => {
             <Button variant="outline" onClick={openDirectory}>
               <Users className="h-4 w-4 mr-2" /> Daftar Petani & Lahan
             </Button>
+            <Button variant="outline" onClick={() => {
+              setActiveTab("afl");
+              window.requestAnimationFrame(() => {
+                document.getElementById("field-directory")?.scrollIntoView({ block: "start" });
+              });
+            }}>
+              <ClipboardCheck className="h-4 w-4 mr-2" /> Cek Kelengkapan AFL
+            </Button>
           </CardContent>
         </Card>
 
         <Tabs id="field-directory" value={activeTab} onValueChange={setActiveTab} className="scroll-mt-36 space-y-4">
-          <TabsList className="grid w-full grid-cols-3 sm:w-auto sm:inline-flex">
+          <TabsList className="grid w-full grid-cols-2 sm:w-auto sm:inline-flex">
             <TabsTrigger value="map">Peta</TabsTrigger>
             <TabsTrigger value="farmers">Daftar Petani</TabsTrigger>
             <TabsTrigger value="lands">Daftar Lahan</TabsTrigger>
+            <TabsTrigger value="afl">Kelengkapan AFL</TabsTrigger>
           </TabsList>
           <TabsContent value="map"><LandMapTab /></TabsContent>
+          <TabsContent value="afl"><AFLCompletenessReport /></TabsContent>
           <TabsContent value="farmers" className="space-y-4">
             <h2 className="text-lg font-semibold">Daftar Petani</h2>
             {farmersLoading ? (
