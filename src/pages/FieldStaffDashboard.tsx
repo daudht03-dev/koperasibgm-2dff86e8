@@ -18,6 +18,7 @@ import {
   LogOut,
   MapPin,
   RefreshCw,
+  Search,
   Users,
   Wifi,
   Images,
@@ -26,12 +27,17 @@ import { LocationConfirmationBadge } from "@/components/LocationConfirmationPane
 import { LandPhotoGallery } from "@/components/LandPhotoGallery";
 import { DokumenPhotoGalleryDialog } from "@/components/DokumenPhotoGallery";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useFarmers } from "@/hooks/use-farmers";
 import { useLands } from "@/hooks/use-lands";
 import { FarmerFormDialog, LandFormDialog } from "@/pages/AdminDashboard";
 import { AFLCompletenessReport } from "@/components/AFLCompletenessReport";
 import type { Tables } from "@/integrations/supabase/types";
+
+/** Case-insensitive "search anything" match across the listed fields. */
+const matchesQuery = (values: (string | number | null | undefined)[], q: string) =>
+  values.some((v) => v != null && String(v).toLowerCase().includes(q));
 
 /** Dashboard for field staff (staf lapang): capture-first, offline aware. */
 const FieldStaffDashboard = () => {
@@ -48,6 +54,8 @@ const FieldStaffDashboard = () => {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [documentGalleryOpen, setDocumentGalleryOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("map");
+  const [farmerQuery, setFarmerQuery] = useState("");
+  const [landQuery, setLandQuery] = useState("");
   const [editingFarmer, setEditingFarmer] = useState<Tables<"petani"> | null>(null);
   const [editingLand, setEditingLand] = useState<Tables<"lahan"> | null>(null);
   const [cameraTarget, setCameraTarget] = useState<{
@@ -63,6 +71,35 @@ const FieldStaffDashboard = () => {
     a.nama_lahan.localeCompare(b.nama_lahan, undefined, { numeric: true, sensitivity: "base" }),
   ), [lands]);
   const farmerById = useMemo(() => new Map(farmers.map((farmer) => [farmer.id, farmer])), [farmers]);
+
+  const visibleFarmers = useMemo(() => {
+    const q = farmerQuery.trim().toLowerCase();
+    if (!q) return sortedFarmers;
+    return sortedFarmers.filter((f) =>
+      matchesQuery([f.kode_petani, f.nama, f.alamat, f.alamat_rumah, f.regulasi, f.status], q),
+    );
+  }, [sortedFarmers, farmerQuery]);
+
+  const visibleLands = useMemo(() => {
+    const q = landQuery.trim().toLowerCase();
+    if (!q) return sortedLands;
+    return sortedLands.filter((land) => {
+      const farmer = land.petani_id ? farmerById.get(land.petani_id) : undefined;
+      return matchesQuery(
+        [
+          land.nama_lahan,
+          land.lokasi,
+          land.nama_pemilik_lahan,
+          land.jenis_tanah,
+          land.status,
+          land.luas,
+          farmer?.kode_petani,
+          farmer?.nama,
+        ],
+        q,
+      );
+    });
+  }, [sortedLands, landQuery, farmerById]);
 
   const openDirectory = () => {
     setActiveTab("farmers");
@@ -212,13 +249,31 @@ const FieldStaffDashboard = () => {
           <TabsContent value="afl"><AFLCompletenessReport /></TabsContent>
           <TabsContent value="farmers" className="space-y-4">
             <h2 className="text-lg font-semibold">Daftar Petani</h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative w-full max-w-sm">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  className="pl-8"
+                  placeholder="Cari kode petani, nama, atau alamat..."
+                  value={farmerQuery}
+                  onChange={(e) => setFarmerQuery(e.target.value)}
+                />
+              </div>
+              {farmerQuery.trim() && (
+                <p className="text-xs text-muted-foreground">
+                  {visibleFarmers.length} dari {sortedFarmers.length} petani
+                </p>
+              )}
+            </div>
             {farmersLoading ? (
               <div role="status" className="flex items-center gap-2 py-6 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Memuat petani...</div>
             ) : sortedFarmers.length === 0 ? (
               <p className="py-6 text-sm text-muted-foreground">Belum ada data petani.</p>
+            ) : visibleFarmers.length === 0 ? (
+              <p className="py-6 text-sm text-muted-foreground">Tidak ada petani yang cocok dengan pencarian.</p>
             ) : (
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {sortedFarmers.map((farmer) => (
+                {visibleFarmers.map((farmer) => (
                   <Card key={farmer.id} className="min-w-0">
                     <CardContent className="space-y-3 pt-4">
                       <div className="space-y-1">
@@ -241,13 +296,31 @@ const FieldStaffDashboard = () => {
           </TabsContent>
           <TabsContent value="lands" className="space-y-4">
             <h2 className="text-lg font-semibold">Daftar Lahan</h2>
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative w-full max-w-sm">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  className="pl-8"
+                  placeholder="Cari kode/nama lahan, pemilik, lokasi, atau kode petani..."
+                  value={landQuery}
+                  onChange={(e) => setLandQuery(e.target.value)}
+                />
+              </div>
+              {landQuery.trim() && (
+                <p className="text-xs text-muted-foreground">
+                  {visibleLands.length} dari {sortedLands.length} lahan
+                </p>
+              )}
+            </div>
             {landsLoading ? (
               <div role="status" className="flex items-center gap-2 py-6 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Memuat lahan...</div>
             ) : sortedLands.length === 0 ? (
               <p className="py-6 text-sm text-muted-foreground">Belum ada data lahan.</p>
+            ) : visibleLands.length === 0 ? (
+              <p className="py-6 text-sm text-muted-foreground">Tidak ada lahan yang cocok dengan pencarian.</p>
             ) : (
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-                {sortedLands.map((land) => {
+                {visibleLands.map((land) => {
                   const farmer = land.petani_id ? farmerById.get(land.petani_id) : undefined;
                   return (
                     <Card key={land.id} className="min-w-0">
