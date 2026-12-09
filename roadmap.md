@@ -27,4 +27,5 @@
 - [x] Restrict only selected content/product reads to active rows and company-profile reads to the latest profile, preserving admin management.
 - [x] Add white-screen recovery: isolate preview caching, preserve published offline mode, and support /index entry.
 - [x] Verify temporary field-staff root/index opening and reload, 72 farmers, 63 lands, 72 AFL reports, no preview worker, and visible recovery for a simulated render failure; three environment tests passed.
-- [ ] Confirm where the user's white screen occurred; awaiting their answer. Their actual session and installed/published update flow were not verified.
+- [x] User confirmed dashboard stalls after pressing the update notification following field-staff login; remove destructive cache clearing and premature reload from that handler.
+- [ ] Check safe update activation, offline/failure handling, and build; actual installed device update remains unverified.

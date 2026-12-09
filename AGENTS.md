@@ -9,3 +9,4 @@
 - Public content/product reads require active rows; company profile reads use a UUID-only latest-profile helper to avoid recursive policies while preserving admin management.
 - App-shell service workers register only on the standalone published site through the guarded PWA wrapper; previews remove matching stale workers, preventing old bundles from masking updates. Preserve prompt-based published updates.
 - Keep a page error boundary around lazy routes so import/render failures show a manual reload action rather than a blank screen; never clear stored drafts or sessions to recover.
+- Prompt updates request Workbox activation only; let its controlling event reload once, preserving precaches and the current URL. Failed/offline updates stay on the dashboard with a retry message.

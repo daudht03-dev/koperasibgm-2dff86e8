@@ -4,6 +4,7 @@
  import { RefreshCw, X } from "lucide-react";
  import { toast } from "sonner";
  import { shouldRegisterAppWorker, removeStaleAppWorkers } from '@/lib/pwa-environment';
+ import { requestAppUpdate } from '@/lib/pwa-update';
  
  const RegisteredPWAUpdatePrompt = () => {
    const [showPrompt, setShowPrompt] = useState(false);
@@ -19,10 +20,10 @@
       // Check for updates every 30 seconds for faster detection
        if (registration) {
         // Immediate check on registration
-        registration.update();
+        void registration.update().catch(() => {});
         
          setInterval(() => {
-           registration.update();
+           if (navigator.onLine) void registration.update().catch(() => {});
         }, 30 * 1000);
        }
      },
@@ -46,28 +47,26 @@
      }
    }, [needRefresh]);
  
+  useEffect(() => {
+    if (!isUpdating) return;
+    // A successful activation reloads through Workbox's controlling event.
+    // If it stalls, allow a manual retry without deleting offline resources.
+    const timeout = setTimeout(() => {
+      setIsUpdating(false);
+      toast.error('Pembaruan belum selesai. Periksa koneksi internet lalu coba lagi.');
+    }, 15000);
+    return () => clearTimeout(timeout);
+  }, [isUpdating]);
+
   const handleUpdate = async () => {
+    if (isUpdating) return;
     setIsUpdating(true);
     try {
-      await updateServiceWorker(true);
-      // Clear all caches before reload to ensure fresh content
-      if ('caches' in window) {
-        const cacheNames = await caches.keys();
-        await Promise.all(cacheNames.map(name => caches.delete(name)));
-      }
-      // Force reload after cache clear
-      setTimeout(() => {
-        window.location.reload();
-      }, 300);
+      await requestAppUpdate(updateServiceWorker, navigator.onLine);
     } catch (error) {
       console.error("Failed to update:", error);
       setIsUpdating(false);
-      // Fallback: clear caches and reload anyway
-      if ('caches' in window) {
-        const cacheNames = await caches.keys();
-        await Promise.all(cacheNames.map(name => caches.delete(name)));
-      }
-      window.location.reload();
+      toast.error(error instanceof Error ? error.message : 'Pembaruan gagal. Periksa koneksi internet lalu coba lagi.');
     }
    };
  
@@ -91,7 +90,7 @@
                 {isUpdating ? 'Memperbarui...' : 'Pembaruan Tersedia'}
                </h4>
                <p className="text-xs text-muted-foreground">
-                {isUpdating ? 'Mohon tunggu sebentar' : 'Versi baru aplikasi siap diinstal'}
+                {isUpdating ? 'Menunggu versi baru siap. Halaman akan dimuat ulang otomatis.' : 'Versi baru aplikasi siap diinstal'}
                </p>
              </div>
            </div>
