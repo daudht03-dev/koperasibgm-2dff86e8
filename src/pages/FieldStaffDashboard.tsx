@@ -33,6 +33,7 @@ import { useFarmers } from "@/hooks/use-farmers";
 import { useLands } from "@/hooks/use-lands";
 import { FarmerFormDialog, LandFormDialog } from "@/pages/AdminDashboard";
 import { AFLCompletenessReport } from "@/components/AFLCompletenessReport";
+import { InputAuditInfo } from "@/components/InputAuditInfo";
 import type { Tables } from "@/integrations/supabase/types";
 
 /** Case-insensitive "search anything" match across the listed fields. */
@@ -281,6 +282,7 @@ const FieldStaffDashboard = () => {
                         <Badge variant="secondary" className="max-w-full whitespace-normal break-all">{farmer.kode_petani}</Badge>
                       </div>
                       <p className="flex items-start gap-2 text-sm text-muted-foreground"><MapPin className="h-4 w-4 shrink-0 mt-0.5" /><span className="break-words min-w-0">{farmer.alamat || "Alamat belum diisi"}</span></p>
+                      <div className="rounded-md bg-muted/40 p-2"><InputAuditInfo record={farmer} /></div>
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="outline" onClick={() => setEditingFarmer(farmer)}><Edit className="h-4 w-4 mr-2" /> Edit</Button>
                         <Button size="sm" variant="outline" onClick={() => {
@@ -334,6 +336,7 @@ const FieldStaffDashboard = () => {
                           <Badge variant="secondary">{land.status === "nonaktif" ? "Tidak Aktif" : "Aktif"}</Badge>
                           {land.luas != null && <span>{Number(land.luas).toLocaleString("id-ID", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ha</span>}
                         </div>
+                        <div className="rounded-md bg-muted/40 p-2"><InputAuditInfo record={land} /></div>
                         <div className="flex flex-wrap gap-2">
                           <Button size="sm" variant="outline" onClick={() => setEditingLand(land)}><Edit className="h-4 w-4 mr-2" /> Edit</Button>
                           <Button size="sm" variant="outline" onClick={() => {

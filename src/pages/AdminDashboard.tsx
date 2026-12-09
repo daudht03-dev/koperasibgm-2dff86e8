@@ -53,6 +53,8 @@ import { DokumenReviewPanel } from "@/components/DokumenReviewPanel";
 import { DokumenPhotoGallery } from "@/components/DokumenPhotoGallery";
 import { AFLNumberField, LandOwnerField } from "@/components/AFLDataFields";
 import { AFLCompletenessReport } from "@/components/AFLCompletenessReport";
+import { DataInputAudit } from "@/components/DataInputAudit";
+import { InputAuditInfo } from "@/components/InputAuditInfo";
 
 const relativeTime = (ts: number): string => {
   const diff = Date.now() - ts;
@@ -541,7 +543,7 @@ const AdminDashboard = () => {
   const fieldOnly = !isAdmin && (isPengawas || isStafLapang);
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
-  const [activeTab, setActiveTab] = useState<"farmers" | "lands" | "map" | "products" | "statistics" | "profile" | "labels" | "public-profile" | "dokumen" | "dokumen-galeri" | "kelengkapan" | "afl-preview">("farmers");
+  const [activeTab, setActiveTab] = useState<"farmers" | "lands" | "map" | "products" | "statistics" | "profile" | "labels" | "public-profile" | "dokumen" | "dokumen-galeri" | "kelengkapan" | "afl-preview" | "audit">("farmers");
   const [farmerSortOrder, setFarmerSortOrder] = useState<"asc" | "desc" | null>(null);
   const [landSortOrder, setLandSortOrder] = useState<"asc" | "desc" | null>(null);
   const [farmerSearch, setFarmerSearch] = useState("");
@@ -1182,6 +1184,7 @@ const AdminDashboard = () => {
               { key: "afl-preview", label: "Preview AFL", icon: ClipboardCheck },
               { key: "kelengkapan", label: "Kelengkapan AFL", icon: FileCheck2 },
               { key: "dokumen", label: "Tinjauan Dokumen", icon: FileCheck2 },
+              { key: "audit", label: "Jejak Input", icon: History },
             ]
               .filter(({ key }) => !fieldOnly || ["farmers", "lands", "map", "dokumen-galeri"].includes(key))
               .map(({ key, label, icon: Icon }) => (
@@ -1205,6 +1208,7 @@ const AdminDashboard = () => {
         {activeTab === "dokumen" && !fieldOnly && <DokumenReviewPanel />}
         {activeTab === "dokumen-galeri" && <DokumenPhotoGallery />}
         {activeTab === "kelengkapan" && !fieldOnly && <AFLCompletenessReport />}
+        {activeTab === "audit" && !fieldOnly && <DataInputAudit />}
 
         {activeTab === "afl-preview" && !fieldOnly && (
           <>
@@ -1413,6 +1417,7 @@ const AdminDashboard = () => {
                       <TableHead>Nama</TableHead>
                       <TableHead>Alamat</TableHead>
                       <TableHead>Foto</TableHead>
+                      <TableHead>Jejak Input & Edit</TableHead>
                       <TableHead>Aksi</TableHead>
 
                     </TableRow>
@@ -1439,6 +1444,7 @@ const AdminDashboard = () => {
                           title={`Foto ${farmer.kode_petani} — ${farmer.nama}`}
                         />
                       </TableCell>
+                      <TableCell><InputAuditInfo record={farmer} /></TableCell>
 
                        <TableCell>
                         <div className="flex space-x-2">
@@ -1650,6 +1656,7 @@ const AdminDashboard = () => {
                       <TableHead>Lokasi</TableHead>
                       <TableHead>Koordinat</TableHead>
                       <TableHead>Foto</TableHead>
+                      <TableHead>Jejak Input & Edit</TableHead>
                       <TableHead>Aksi</TableHead>
 
                     </TableRow>
@@ -1693,6 +1700,7 @@ const AdminDashboard = () => {
                       <TableCell>
                         <PhotoCell photos={photosByLand[land.id]} title={`Foto lahan ${land.nama_lahan}`} />
                       </TableCell>
+                      <TableCell><InputAuditInfo record={land} /></TableCell>
 
                       <TableCell>
                         <div className="flex space-x-2">

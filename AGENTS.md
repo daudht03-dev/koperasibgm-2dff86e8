@@ -5,3 +5,4 @@
 - AFL estimates are stored separately from daily harvest averages; shared input fields and one report with a preview mode keep camera/admin/field forms and AFL outputs aligned.
 - Land owner names are stored on lands and reused through a searchable selector, including offline cached names; this avoids introducing a separate owner registry.
 - AFL master list (`afl_master`) is maintained only by database triggers on petani/lahan/foto_lahan; why: every insert/edit path (online, offline replay, admin, field) stays in sync without client code, and completeness rules there must mirror AFLCompletenessReport.
+- Farmer, land, and field-photo creator/editor attribution is captured by database triggers from the authenticated account; why: online edits and offline replay receive the same audit trail without trusting client-supplied identities.

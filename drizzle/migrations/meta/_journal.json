@@ -43,6 +43,20 @@
       "when": 1796024818260,
       "tag": "0005_afl_master_auto_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796804337164,
+      "tag": "0006_track_afl_data_input_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796804386790,
+      "tag": "0007_remove_harvest_average_from_afl_completeness",
+      "breakpoints": true
     }
   ]
 }

@@ -1,27 +1,169 @@
 /**
  * Approved Farmer List (AFL) export.
- * Bundles a full farmer + land dataset (CSV) together with every stored photo
- * attachment in a single ZIP, including a photo-link column per row.
+ * The main worksheet follows the uploaded Approved Farmer List template:
+ * each land occupies one row beside its farmer and land-owner information.
  */
 import JSZip from "jszip";
+import type { Worksheet } from "exceljs";
 import { EntityPhoto, photoFileName } from "@/hooks/use-entity-photos";
+import aflTemplate from "@/assets/approved-farmer-list-template.xlsx.asset.json";
 
 type AnyRow = Record<string, any>;
-
-const csvEscape = (v: any) => {
-  const s = v === null || v === undefined ? "" : String(v);
-  return /[",\n;]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
-const toCsv = (headers: string[], rows: (string | number | null | undefined)[][]) =>
-  "\uFEFF" + [headers, ...rows].map((r) => r.map(csvEscape).join(";")).join("\n");
+type CellValue = string | number | null;
 
 const naturalSort = (a: string, b: string) =>
   (a || "").localeCompare(b || "", undefined, { numeric: true, sensitivity: "base" });
 
-export interface AFLOptions {
+const downloadBlob = (blob: Blob, filename: string) => {
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+};
+
+const numericOrBlank = (value: unknown): number | null => {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+};
+
+export interface AFLWorkbookOptions {
   farmers: AnyRow[];
   lands: AnyRow[];
+  photos?: EntityPhoto[];
+}
+
+export const buildApprovedFarmerListExcel = async ({
+  farmers,
+  lands,
+  photos = [],
+}: AFLWorkbookOptions): Promise<Blob> => {
+  const [ExcelJS, response] = await Promise.all([
+    import("exceljs"),
+    fetch(aflTemplate.url),
+  ]);
+  if (!response.ok) throw new Error("Templat Approved Farmer List tidak dapat dimuat");
+
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(await response.arrayBuffer());
+  const worksheet = workbook.worksheets[0] as Worksheet | undefined;
+  if (!worksheet) throw new Error("Templat Approved Farmer List tidak memiliki lembar kerja");
+  worksheet.name = "Approved Farmer List";
+
+  const templateRow = worksheet.getRow(11);
+  const templateStyles = Array.from({ length: 35 }, (_, index) => ({
+    ...templateRow.getCell(index + 1).style,
+  }));
+  for (let column = 1; column <= 35; column += 1) templateRow.getCell(column).value = null;
+
+  const sortedFarmers = [...farmers].sort((a, b) => naturalSort(a.kode_petani, b.kode_petani));
+  let rowNumber = 11;
+  let farmerNumber = 0;
+  let landNumber = 0;
+
+  sortedFarmers.forEach((farmer) => {
+    farmerNumber += 1;
+    const farmerLands = lands
+      .filter((land) => land.petani_id === farmer.id)
+      .sort((a, b) => naturalSort(a.nama_lahan, b.nama_lahan));
+    const rows: (AnyRow | null)[] = farmerLands.length ? farmerLands : [null];
+
+    rows.forEach((land, landIndex) => {
+      const row = worksheet.getRow(rowNumber);
+      for (let column = 1; column <= 35; column += 1) {
+        const cell = row.getCell(column);
+        cell.style = { ...templateStyles[column - 1] };
+        cell.value = null;
+      }
+      row.height = 36;
+
+      if (!land) {
+        row.getCell(4).value = farmerNumber;
+        row.getCell(5).value = farmer.kode_petani;
+        row.getCell(6).value = farmer.nama;
+        row.getCell(7).value = farmer.alamat || null;
+      } else {
+        landNumber += 1;
+        const coconutTrees = numericOrBlank(land.jumlah_pohon_kelapa);
+        const tappedTrees = numericOrBlank(land.jumlah_pohon_dideres);
+        const untappedTrees = coconutTrees !== null && tappedTrees !== null
+          ? Math.max(coconutTrees - tappedTrees, 0)
+          : null;
+        const values: Record<number, CellValue> = {
+          1: landNumber,
+          2: land.nama_lahan || null,
+          3: land.nama_pemilik_lahan || null,
+          4: landIndex === 0 ? farmerNumber : null,
+          5: farmer.kode_petani || null,
+          6: farmer.nama || null,
+          7: farmer.alamat || null,
+          11: land.koordinat || null,
+          12: "Kelapa",
+          13: numericOrBlank(land.luas),
+          14: numericOrBlank(land.luas),
+          15: tappedTrees,
+          16: untappedTrees,
+          27: (land.is_organic ?? farmer.is_organic) ? "org" : "konv",
+          34: numericOrBlank(land.estimasi_panen_kg),
+        };
+        Object.entries(values).forEach(([column, value]) => {
+          row.getCell(Number(column)).value = value;
+        });
+      }
+
+      row.getCell(7).alignment = { ...row.getCell(7).alignment, wrapText: true, vertical: "top" };
+      row.getCell(3).alignment = { ...row.getCell(3).alignment, wrapText: true, vertical: "top" };
+      row.commit();
+      rowNumber += 1;
+    });
+  });
+
+  worksheet.pageSetup.printArea = `A1:AI${Math.max(rowNumber - 1, 11)}`;
+
+  if (photos.length) {
+    const farmerById = new Map(sortedFarmers.map((farmer) => [farmer.id, farmer]));
+    const landById = new Map(lands.map((land) => [land.id, land]));
+    const attachments = workbook.addWorksheet("Lampiran Foto");
+    attachments.columns = [
+      { header: "Kode Petani", key: "farmerCode", width: 18 },
+      { header: "Nama Petani", key: "farmerName", width: 28 },
+      { header: "Kode Lahan", key: "landCode", width: 18 },
+      { header: "Tipe Foto", key: "type", width: 16 },
+      { header: "File Foto (dalam ZIP)", key: "file", width: 44 },
+      { header: "Link Foto Sementara", key: "url", width: 60 },
+    ];
+    attachments.getRow(1).font = { name: "Arial", bold: true, color: { argb: "FFFFFFFF" } };
+    attachments.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF548235" } };
+    photos.forEach((photo) => {
+      const farmer = photo.petani_id ? farmerById.get(photo.petani_id) : undefined;
+      const land = photo.lahan_id ? landById.get(photo.lahan_id) : undefined;
+      attachments.addRow({
+        farmerCode: farmer?.kode_petani || photo.kode || "",
+        farmerName: farmer?.nama || photo.nama_petani || "",
+        landCode: land?.nama_lahan || "",
+        type: photo.tipe,
+        file: `foto/${photoFileName(photo)}`,
+        url: photo.url || "",
+      });
+    });
+  }
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  return new Blob([new Uint8Array(buffer)], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+};
+
+export const downloadApprovedFarmerListExcel = async (options: AFLWorkbookOptions) => {
+  const blob = await buildApprovedFarmerListExcel(options);
+  downloadBlob(blob, `Approved-Farmer-List-${new Date().toISOString().slice(0, 10)}.xlsx`);
+};
+
+export interface AFLOptions extends AFLWorkbookOptions {
   photos: EntityPhoto[];
   includePhotoFiles?: boolean;
   onProgress?: (done: number, total: number) => void;
@@ -40,148 +182,41 @@ export const exportAFL = async ({
   const photoDir = root?.folder("foto");
   if (!root || !photoDir) throw new Error("Gagal menyiapkan arsip AFL");
 
-  const byFarmer: Record<string, EntityPhoto[]> = {};
-  const byLand: Record<string, EntityPhoto[]> = {};
-  photos.forEach((p) => {
-    if (p.petani_id) (byFarmer[p.petani_id] ||= []).push(p);
-    if (p.lahan_id) (byLand[p.lahan_id] ||= []).push(p);
-  });
-
-  const sortedFarmers = [...farmers].sort((a, b) => naturalSort(a.kode_petani, b.kode_petani));
-  const farmerById = new Map(sortedFarmers.map((f) => [f.id, f]));
-
-  const linkList = (list: EntityPhoto[] = []) =>
-    list.map((p) => p.url || "").filter(Boolean).join(" | ");
-  const fileList = (list: EntityPhoto[] = []) =>
-    list.map((p) => `foto/${photoFileName(p)}`).join(" | ");
-
-  // --- Farmers sheet ---
-  const farmerHeaders = [
-    "Kode Petani",
-    "Nama",
-    "Alamat",
-    "Alamat Rumah",
-    "Estimasi Hasil Panen (kg)",
-    "Jumlah Pohon Dideres",
-    "Status",
-    "Organik",
-    "Regulasi",
-    "Latitude Rumah",
-    "Longitude Rumah",
-    "Rata-rata Panen (kg)",
-    "Tanggal Bergabung",
-    "Jumlah Lahan",
-    "Jumlah Foto",
-    "File Foto (dalam ZIP)",
-    "Link Foto",
-  ];
-  const farmerRows = sortedFarmers.map((f) => {
-    const list = byFarmer[f.id] || [];
-    const landCount = lands.filter((l) => l.petani_id === f.id).length;
-    return [
-      f.kode_petani,
-      f.nama,
-      f.alamat ?? "",
-      f.alamat_rumah ?? "",
-      f.estimasi_panen_kg ?? "",
-      f.jumlah_pohon_dideres ?? "",
-      f.status ?? "",
-      f.is_organic ? "Organik" : "Konvensional",
-      f.regulasi ?? "",
-      f.koordinat_lat ?? "",
-      f.koordinat_lng ?? "",
-      f.rata_rata_panen ?? "",
-      f.tanggal_bergabung ?? "",
-      landCount,
-      list.length,
-      fileList(list),
-      linkList(list),
-    ];
-  });
-
-  // --- Lands sheet ---
-  const landHeaders = [
-    "Kode Petani",
-    "Nama Petani",
-    "Nama Lahan",
-    "Luas (ha)",
-    "Nama Pemilik Lahan",
-    "Jumlah Pohon Kelapa",
-    "Jumlah Pohon Dideres",
-    "Estimasi Hasil Panen (kg)",
-    "Koordinat",
-    "Jenis Tanah",
-    "Status",
-    "Organik",
-    "Jumlah Foto",
-    "File Foto (dalam ZIP)",
-    "Link Foto",
-  ];
-  const landRows = [...lands]
-    .sort((a, b) => naturalSort(a.nama_lahan, b.nama_lahan))
-    .map((l) => {
-      const f = farmerById.get(l.petani_id);
-      const list = byLand[l.id] || [];
-      return [
-        f?.kode_petani ?? "",
-        f?.nama ?? "",
-        l.nama_lahan,
-        l.luas ?? "",
-        l.nama_pemilik_lahan ?? "",
-        l.jumlah_pohon_kelapa ?? "",
-        l.jumlah_pohon_dideres ?? "",
-        l.estimasi_panen_kg ?? "",
-        l.koordinat ?? "",
-        l.jenis_tanah ?? "",
-        l.status ?? "",
-        (l.is_organic ?? f?.is_organic) ? "Organik" : "Konvensional",
-        list.length,
-        fileList(list),
-        linkList(list),
-      ];
-    });
-
-  root.file("AFL-Petani.csv", toCsv(farmerHeaders, farmerRows));
-  root.file("AFL-Lahan.csv", toCsv(landHeaders, landRows));
+  const excel = await buildApprovedFarmerListExcel({ farmers, lands, photos });
+  root.file("Approved-Farmer-List.xlsx", excel);
   root.file(
     "README.txt",
     [
       "Approved Farmer List (AFL)",
       `Dibuat: ${new Date().toLocaleString("id-ID")}`,
-      `Jumlah petani: ${sortedFarmers.length}`,
+      `Jumlah petani: ${farmers.length}`,
       `Jumlah lahan: ${lands.length}`,
       `Jumlah foto: ${photos.length}`,
       "",
       "Isi paket:",
-      "- AFL-Petani.csv : identitas lengkap petani terdaftar + kolom link foto",
-      "- AFL-Lahan.csv  : data lahan per petani + kolom link foto",
-      "- foto/          : lampiran foto (watermark GPS) sesuai kolom 'File Foto'",
+      "- Approved-Farmer-List.xlsx : tabel utama sesuai templat AFL dan lembar lampiran foto",
+      "- foto/                   : lampiran foto (watermark GPS)",
       "",
-      "Catatan: kolom 'Link Foto' berisi tautan bertanda tangan yang kedaluwarsa dalam 1 jam.",
-      "Gunakan berkas di folder foto/ untuk arsip permanen.",
+      "Pada tabel utama, setiap lahan sejajar dengan petani dan nama pemilik lahannya.",
+      "Kolom yang datanya belum tersedia di aplikasi dibiarkan kosong.",
+      "Tautan foto bersifat sementara; gunakan folder foto untuk arsip permanen.",
     ].join("\n"),
   );
 
   if (includePhotoFiles) {
-    const withUrl = photos.filter((p) => p.url);
+    const withUrl = photos.filter((photo) => photo.url);
     let done = 0;
-    for (const p of withUrl) {
+    for (const photo of withUrl) {
       try {
-        if (!p.url) continue;
-        const res = await fetch(p.url);
-        if (res.ok) photoDir.file(photoFileName(p), await res.blob());
+        if (!photo.url) continue;
+        const response = await fetch(photo.url);
+        if (response.ok) photoDir.file(photoFileName(photo), await response.blob());
       } catch {
-        /* skip unreachable file */
+        // A photo that cannot be reached does not prevent the Excel export.
       }
       onProgress?.(++done, withUrl.length);
     }
   }
 
-  const blob = await zip.generateAsync({ type: "blob" });
-  const objectUrl = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = objectUrl;
-  a.download = `${folderName}.zip`;
-  a.click();
-  URL.revokeObjectURL(objectUrl);
+  downloadBlob(await zip.generateAsync({ type: "blob" }), `${folderName}.zip`);
 };

@@ -20,3 +20,7 @@
 - [x] Add direct farmer/land add/edit forms to Preview AFL, including farmer preselection for new lands and automatic report refresh.
 - [x] Expose the shared per-farmer AFL completeness report in Field Staff Dashboard with search, incomplete filtering, and automatic refresh; verified 42 farmers and expandable deficiency details in a temporary field-staff session with no page errors.
 - [x] Add search boxes to field-staff Daftar Petani and Daftar Lahan tabs matching code, name, address, owner, location and linked farmer code; no browser or test run performed to save credits.
+- [x] Remove daily harvest average from AFL completeness, preview, exports, and the synchronized master completeness score.
+- [x] Export an Excel Approved Farmer List using the uploaded 35-column template, with farmer and land data aligned by row and owner names in the template column.
+- [x] Record creator/editor accounts and timestamps for farmers, lands, and field documents; show them in the admin audit tab and admin/field farmer and land lists.
+- [x] Conserve credits: TypeScript checking and a local template read/write check passed; no browser, live-account, data-entry, or preview-download checks were run.

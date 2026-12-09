@@ -382,6 +382,7 @@ export type Database = {
           catatan: string | null
           created_at: string
           created_by: string | null
+          created_by_email: string | null
           file_path: string
           file_url: string
           id: string
@@ -397,6 +398,8 @@ export type Database = {
           tampilkan_waktu: boolean
           tipe: string
           updated_at: string
+          updated_by: string | null
+          updated_by_email: string | null
         }
         ComputedFields: never
         Insert: {
@@ -407,6 +410,7 @@ export type Database = {
           catatan?: string | null
           created_at?: string
           created_by?: string | null
+          created_by_email?: string | null
           file_path: string
           file_url: string
           id?: string
@@ -422,6 +426,8 @@ export type Database = {
           tampilkan_waktu?: boolean
           tipe?: string
           updated_at?: string
+          updated_by?: string | null
+          updated_by_email?: string | null
         }
         Update: {
           akurasi_catatan?: string | null
@@ -431,6 +437,7 @@ export type Database = {
           catatan?: string | null
           created_at?: string
           created_by?: string | null
+          created_by_email?: string | null
           file_path?: string
           file_url?: string
           id?: string
@@ -446,6 +453,8 @@ export type Database = {
           tampilkan_waktu?: boolean
           tipe?: string
           updated_at?: string
+          updated_by?: string | null
+          updated_by_email?: string | null
         }
         Relationships: [
           {
@@ -655,6 +664,8 @@ export type Database = {
       lahan: {
         Row: {
           created_at: string | null
+          created_by: string | null
+          created_by_email: string | null
           estimasi_panen_kg: number | null
           id: string
           is_organic: boolean | null
@@ -669,10 +680,14 @@ export type Database = {
           petani_id: string | null
           status: string | null
           updated_at: string | null
+          updated_by: string | null
+          updated_by_email: string | null
         }
         ComputedFields: never
         Insert: {
           created_at?: string | null
+          created_by?: string | null
+          created_by_email?: string | null
           estimasi_panen_kg?: number | null
           id?: string
           is_organic?: boolean | null
@@ -687,9 +702,13 @@ export type Database = {
           petani_id?: string | null
           status?: string | null
           updated_at?: string | null
+          updated_by?: string | null
+          updated_by_email?: string | null
         }
         Update: {
           created_at?: string | null
+          created_by?: string | null
+          created_by_email?: string | null
           estimasi_panen_kg?: number | null
           id?: string
           is_organic?: boolean | null
@@ -704,6 +723,8 @@ export type Database = {
           petani_id?: string | null
           status?: string | null
           updated_at?: string | null
+          updated_by?: string | null
+          updated_by_email?: string | null
         }
         Relationships: [
           {
@@ -1082,6 +1103,8 @@ export type Database = {
           alamat: string | null
           alamat_rumah: string | null
           created_at: string | null
+          created_by: string | null
+          created_by_email: string | null
           estimasi_panen_kg: number | null
           foto_url: string | null
           id: string
@@ -1099,12 +1122,16 @@ export type Database = {
           status: string | null
           tanggal_bergabung: string | null
           updated_at: string | null
+          updated_by: string | null
+          updated_by_email: string | null
         }
         ComputedFields: never
         Insert: {
           alamat?: string | null
           alamat_rumah?: string | null
           created_at?: string | null
+          created_by?: string | null
+          created_by_email?: string | null
           estimasi_panen_kg?: number | null
           foto_url?: string | null
           id?: string
@@ -1122,11 +1149,15 @@ export type Database = {
           status?: string | null
           tanggal_bergabung?: string | null
           updated_at?: string | null
+          updated_by?: string | null
+          updated_by_email?: string | null
         }
         Update: {
           alamat?: string | null
           alamat_rumah?: string | null
           created_at?: string | null
+          created_by?: string | null
+          created_by_email?: string | null
           estimasi_panen_kg?: number | null
           foto_url?: string | null
           id?: string
@@ -1144,6 +1175,8 @@ export type Database = {
           status?: string | null
           tanggal_bergabung?: string | null
           updated_at?: string | null
+          updated_by?: string | null
+          updated_by_email?: string | null
         }
         Relationships: [
           {
