@@ -1475,6 +1475,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      latest_company_profile_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       refresh_afl_master: { Args: { _petani_id: string }; Returns: undefined }
     }
     Enums: {

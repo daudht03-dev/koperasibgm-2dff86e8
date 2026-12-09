@@ -24,3 +24,4 @@
 - [x] Export an Excel Approved Farmer List using the uploaded 35-column template, with farmer and land data aligned by row and owner names in the template column.
 - [x] Record creator/editor accounts and timestamps for farmers, lands, and field documents; show them in the admin audit tab and admin/field farmer and land lists.
 - [x] Conserve credits: TypeScript checking and a local template read/write check passed; no browser, live-account, data-entry, or preview-download checks were run.
+- [x] Restrict only selected content/product reads to active rows and company-profile reads to the latest profile, preserving admin management.
