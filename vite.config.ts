@@ -8,6 +8,7 @@ import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/supabase/vite";
 
 const pwaOptions: Partial<VitePWAOptions> = {
   registerType: 'prompt',
+  injectRegister: null,
   includeAssets: ['favicon.ico', 'pwa-192x192.png', 'pwa-512x512.png'],
   manifest: {
     name: 'Organic Management System',

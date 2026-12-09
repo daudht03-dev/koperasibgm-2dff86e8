@@ -11,6 +11,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import PageTransition from "./components/PageTransition";
 import { Skeleton } from "@/components/ui/skeleton";
 import PWAUpdatePrompt from "@/components/PWAUpdatePrompt";
+import PageErrorBoundary from "@/components/PageErrorBoundary";
 
 // Lazy load all pages for code splitting
 const Auth = lazy(() => import("./pages/Auth"));
@@ -70,6 +71,7 @@ const AppContent = () => {
       <PageTransition>
         <Routes>
           <Route path="/" element={<RoleLanding />} />
+          <Route path="/index" element={<Navigate to="/" replace />} />
           <Route path="/login" element={<Auth />} />
           <Route path="/install" element={<Install />} />
           <Route path="/produk" element={<Products />} />
@@ -280,7 +282,9 @@ const App = () => {
           <Sonner />
           <PWAUpdatePrompt />
           <BrowserRouter>
-            <AppContent />
+            <PageErrorBoundary>
+              <AppContent />
+            </PageErrorBoundary>
           </BrowserRouter>
         </TooltipProvider>
       </AuthProvider>

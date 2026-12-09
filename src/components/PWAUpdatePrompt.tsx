@@ -3,8 +3,9 @@
  import { Button } from "@/components/ui/button";
  import { RefreshCw, X } from "lucide-react";
  import { toast } from "sonner";
+ import { shouldRegisterAppWorker, removeStaleAppWorkers } from '@/lib/pwa-environment';
  
- const PWAUpdatePrompt = () => {
+ const RegisteredPWAUpdatePrompt = () => {
    const [showPrompt, setShowPrompt] = useState(false);
   const [isUpdating, setIsUpdating] = useState(false);
  
@@ -132,4 +133,19 @@
    );
  };
  
+ const PWAUpdatePrompt = () => {
+   const enabled = shouldRegisterAppWorker({
+     production: import.meta.env.PROD,
+     hostname: window.location.hostname,
+     framed: window.self !== window.top,
+     search: window.location.search,
+   });
+   useEffect(() => {
+     if (!enabled) {
+       void removeStaleAppWorkers().catch(error => console.error('Pembersihan versi pratinjau gagal:', error));
+     }
+   }, [enabled]);
+   return enabled ? <RegisteredPWAUpdatePrompt /> : null;
+ };
+
  export default PWAUpdatePrompt;

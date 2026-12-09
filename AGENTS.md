@@ -7,3 +7,5 @@
 - AFL master list (`afl_master`) is maintained only by database triggers on petani/lahan/foto_lahan; why: every insert/edit path (online, offline replay, admin, field) stays in sync without client code, and completeness rules there must mirror AFLCompletenessReport.
 - Farmer, land, and field-photo creator/editor attribution is captured by database triggers from the authenticated account; why: online edits and offline replay receive the same audit trail without trusting client-supplied identities.
 - Public content/product reads require active rows; company profile reads use a UUID-only latest-profile helper to avoid recursive policies while preserving admin management.
+- App-shell service workers register only on the standalone published site through the guarded PWA wrapper; previews remove matching stale workers, preventing old bundles from masking updates. Preserve prompt-based published updates.
+- Keep a page error boundary around lazy routes so import/render failures show a manual reload action rather than a blank screen; never clear stored drafts or sessions to recover.

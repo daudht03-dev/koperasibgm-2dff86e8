@@ -25,3 +25,6 @@
 - [x] Record creator/editor accounts and timestamps for farmers, lands, and field documents; show them in the admin audit tab and admin/field farmer and land lists.
 - [x] Conserve credits: TypeScript checking and a local template read/write check passed; no browser, live-account, data-entry, or preview-download checks were run.
 - [x] Restrict only selected content/product reads to active rows and company-profile reads to the latest profile, preserving admin management.
+- [x] Add white-screen recovery: isolate preview caching, preserve published offline mode, and support /index entry.
+- [x] Verify temporary field-staff root/index opening and reload, 72 farmers, 63 lands, 72 AFL reports, no preview worker, and visible recovery for a simulated render failure; three environment tests passed.
+- [ ] Confirm where the user's white screen occurred; awaiting their answer. Their actual session and installed/published update flow were not verified.
