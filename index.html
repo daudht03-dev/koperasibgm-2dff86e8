@@ -41,7 +41,14 @@
   </head>
 
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app's code has loaded, so a slow connection never looks like a blank page -->
+      <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-family:system-ui,sans-serif;color:#166534;text-align:center;padding:24px">
+        <img src="/pwa-192x192.png" alt="" width="72" height="72" style="border-radius:16px" />
+        <strong>Memuat aplikasi…</strong>
+        <span style="font-size:13px;color:#4b5563">Jika koneksi lambat, mohon tunggu sebentar.</span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

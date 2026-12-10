@@ -4,7 +4,7 @@
  import { RefreshCw, X } from "lucide-react";
  import { toast } from "sonner";
  import { shouldRegisterAppWorker, removeStaleAppWorkers } from '@/lib/pwa-environment';
- import { requestAppUpdate } from '@/lib/pwa-update';
+ import { requestAppUpdate, restoreMissingAppFiles } from '@/lib/pwa-update';
  
  const RegisteredPWAUpdatePrompt = () => {
    const [showPrompt, setShowPrompt] = useState(false);
@@ -19,7 +19,12 @@
        
       // Check for updates every 30 seconds for faster detection
        if (registration) {
-        // Immediate check on registration
+        // Re-store app files wiped by the old Update button, then check for a new version
+        void restoreMissingAppFiles(registration, {
+          online: navigator.onLine,
+          cacheStorage: 'caches' in window ? window.caches : undefined,
+          container: navigator.serviceWorker,
+        }).catch(error => console.error('Pemulihan file aplikasi gagal:', error));
         void registration.update().catch(() => {});
         
          setInterval(() => {
